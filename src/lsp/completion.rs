@@ -237,7 +237,7 @@ fn completions_from_context(
             internal,
             prefix,
         } => Some(build_response(
-            member_candidates(indexed, remote, &package, internal),
+            member_candidates(indexed, remote, &package, internal, 3),
             &prefix,
             true,
             indexed,
@@ -288,10 +288,16 @@ fn completions_from_context(
         CompletionContext::Bare { prefix, offset } => {
             let candidates = if context.is_some() {
                 oop::with_live_model(root, context, |_, model, _| {
-                    bare_candidates(model, offset, indexed, remote)
+                    bare_candidates(model, offset, &prefix, indexed, remote)
                 })
             } else {
-                bare_candidates(&SemanticModel::build(root), offset, indexed, remote)
+                bare_candidates(
+                    &SemanticModel::build(root),
+                    offset,
+                    &prefix,
+                    indexed,
+                    remote,
+                )
             };
             Some(build_response(candidates, &prefix, false, indexed))
         }
@@ -492,43 +498,32 @@ fn member_candidates(
     remote: &RemoteExports,
     package: &str,
     internal: bool,
+    sort_group: u8,
 ) -> Vec<Candidate> {
     if let Some(pkg) = indexed.package(package) {
         return pkg
             .symbols
             .iter()
             .filter(|s| internal || s.exported)
-            .map(|s| Candidate {
-                label: s.name.to_string(),
-                kind: kind_of(s.kind),
-                sort_group: 3,
-                data: CompletionData::Member {
-                    package: SmolStr::new(package),
-                    name: s.name.clone(),
-                },
-                origin: Some(SmolStr::new(package)),
-            })
+            .map(|s| member_candidate(package, &s.name, sort_group))
             .collect();
     }
-    let names = remote
-        .package_exports(package)
-        .map(|it| it.collect::<Vec<_>>())
-        .or_else(|| bundled_exports(package).map(|it| it.collect::<Vec<_>>()));
-    match names {
-        Some(names) => names
-            .into_iter()
-            .map(|n| Candidate {
-                label: n.to_string(),
-                kind: CompletionItemKind::FUNCTION,
-                sort_group: 3,
-                data: CompletionData::Member {
-                    package: SmolStr::new(package),
-                    name: n.clone(),
-                },
-                origin: Some(SmolStr::new(package)),
-            })
-            .collect(),
-        None => Vec::new(),
+    package_export_names(indexed, remote, package)
+        .map(|name| member_candidate(package, name, sort_group))
+        .collect()
+}
+
+fn member_candidate(package: &str, name: &SmolStr, sort_group: u8) -> Candidate {
+    let package = SmolStr::new(package);
+    Candidate {
+        label: name.to_string(),
+        kind: CompletionItemKind::FUNCTION,
+        sort_group,
+        data: CompletionData::Member {
+            package: package.clone(),
+            name: name.clone(),
+        },
+        origin: Some(package),
     }
 }
 
@@ -650,13 +645,18 @@ fn field_candidate(name: SmolStr) -> Candidate {
 fn bare_candidates(
     model: &SemanticModel,
     offset: TextSize,
+    prefix: &str,
     indexed: &IndexedProvider,
     remote: &RemoteExports,
 ) -> Vec<Candidate> {
     let mut out: Vec<Candidate> = Vec::new();
 
     // 1. Scope-visible locals.
-    for (name, _kind) in model.names_in_scope_at(offset) {
+    for (name, _kind) in model
+        .names_in_scope_at(offset)
+        .into_iter()
+        .filter(|(name, _)| name.starts_with(prefix))
+    {
         out.push(Candidate {
             label: name.to_string(),
             kind: CompletionItemKind::VARIABLE,
@@ -666,50 +666,42 @@ fn bare_candidates(
         });
     }
 
-    // 2. Exports of `library()`-attached packages.
-    for pkg in model.loaded_packages() {
-        if let Some(idx) = indexed.package(&pkg.name) {
-            out.extend(
-                idx.symbols
-                    .iter()
-                    .filter(|s| s.exported)
-                    .map(|s| Candidate {
-                        label: s.name.to_string(),
-                        kind: kind_of(s.kind),
-                        sort_group: 1,
-                        data: CompletionData::Member {
-                            package: pkg.name.clone(),
-                            name: s.name.clone(),
-                        },
-                        origin: Some(pkg.name.clone()),
-                    }),
-            );
-        } else if let Some(names) = remote
-            .package_exports(&pkg.name)
-            .map(|it| it.collect::<Vec<_>>())
-            .or_else(|| bundled_exports(&pkg.name).map(|it| it.collect::<Vec<_>>()))
+    // 2. Keep the first attachment of each package, then visit the search path
+    // from newest to oldest so equal-ranked labels keep the package R finds.
+    let mut packages = Vec::new();
+    for package in attached_package_names(indexed, model.loaded_packages()) {
+        if !packages.contains(&package) {
+            packages.push(package);
+        }
+    }
+    for package in packages.into_iter().rev() {
+        let is_default = crate::semantic::symbols::default_packages().contains(&package);
+        for name in
+            package_export_names(indexed, remote, package).filter(|name| name.starts_with(prefix))
         {
-            out.extend(names.into_iter().map(|n| Candidate {
-                label: n.to_string(),
-                kind: CompletionItemKind::FUNCTION,
-                sort_group: 1,
-                data: CompletionData::Member {
-                    package: pkg.name.clone(),
-                    name: n.clone(),
-                },
-                origin: Some(pkg.name.clone()),
-            }));
+            // Explicitly loading a default package leaves its existing exports
+            // at their original depth.
+            let sort_group = if is_default && default_package_exports(package, name) {
+                2
+            } else {
+                1
+            };
+            out.push(member_candidate(package, name, sort_group));
         }
     }
 
     // 3. Base-R default-package names.
-    out.extend(base_names().map(|name| Candidate {
-        label: name.to_string(),
-        kind: CompletionItemKind::FUNCTION,
-        sort_group: 2,
-        data: CompletionData::Bare { name: name.clone() },
-        origin: base_package_of(name).cloned(),
-    }));
+    out.extend(
+        base_names()
+            .filter(|name| name.starts_with(prefix))
+            .map(|name| Candidate {
+                label: name.to_string(),
+                kind: CompletionItemKind::FUNCTION,
+                sort_group: 2,
+                data: CompletionData::Bare { name: name.clone() },
+                origin: base_package_of(name).cloned(),
+            }),
+    );
 
     out
 }
@@ -728,14 +720,14 @@ fn build_response(
     if !prefix.is_empty() {
         cands.retain(|c| c.label.starts_with(prefix));
     }
-    // Sort by label then group so the first of each label run is the lowest
-    // group; dedup keeps that one (e.g. a local masks the base name once).
+    // The stable sort keeps the first candidate among ties, including the
+    // winning attachment when multiple packages export the same name.
     cands.sort_by(|a, b| a.label.cmp(&b.label).then(a.sort_group.cmp(&b.sort_group)));
     cands.dedup_by(|a, b| a.label == b.label);
     let items = cands
         .into_iter()
         .map(|c| {
-            let detail = signature_detail(&c.data, indexed);
+            let (kind, detail) = candidate_details(&c, indexed);
             let description = c.origin.as_deref().map(str::to_string);
             let label_details =
                 (detail.is_some() || description.is_some()).then_some(CompletionItemLabelDetails {
@@ -752,7 +744,7 @@ fn build_response(
                 insert_text,
                 sort_text: Some(format!("{}{}", c.sort_group, c.label)),
                 filter_text: Some(c.label.clone()),
-                kind: Some(c.kind),
+                kind: Some(kind),
                 data: serde_json::to_value(c.data).ok(),
                 label_details,
                 label: c.label,
@@ -766,36 +758,45 @@ fn build_response(
     })
 }
 
-/// The parenthesized parameter list (`(.cols, .fns)`) for a completion that
-/// resolves to an indexed function entry, shown inline after the label. `None`
-/// for a local, a `$`/`@` field, or a symbol with no harvested formals.
-fn signature_detail(data: &CompletionData, indexed: &IndexedProvider) -> Option<String> {
-    if let CompletionData::ClassMember {
-        signature,
-        declared_type,
-        ..
-    } = data
-    {
-        return signature
-            .clone()
-            .or_else(|| declared_type.as_ref().map(|name| format!(": {name}")));
-    }
-    let entry = match data {
-        CompletionData::Member { package, name } => indexed.lookup(package, name)?,
-        CompletionData::Bare { name } => indexed.lookup(base_package_of(name)?, name)?,
-        // A package label is not a call, so there is no parameter list.
-        CompletionData::Package { .. }
-        | CompletionData::Local
-        | CompletionData::Field
-        | CompletionData::ClassMember { .. } => {
-            return None;
+/// Fill in a surviving candidate's kind and the text shown after its label.
+/// A cold package lookup reads just the candidate's symbol record.
+fn candidate_details(
+    candidate: &Candidate,
+    indexed: &IndexedProvider,
+) -> (CompletionItemKind, Option<String>) {
+    let (kind, entry) = match &candidate.data {
+        CompletionData::Member { package, name } => {
+            let entry = indexed.lookup(package, name);
+            (
+                entry.map_or(candidate.kind, |entry| kind_of(entry.kind)),
+                entry,
+            )
+        }
+        CompletionData::Bare { name } => (
+            candidate.kind,
+            base_package_of(name).and_then(|package| indexed.lookup(package, name)),
+        ),
+        CompletionData::ClassMember {
+            signature,
+            declared_type,
+            ..
+        } => {
+            let detail = signature
+                .clone()
+                .or_else(|| declared_type.as_ref().map(|name| format!(": {name}")));
+            return (candidate.kind, detail);
+        }
+        CompletionData::Package { .. } | CompletionData::Local | CompletionData::Field => {
+            return (candidate.kind, None);
         }
     };
     // `signature_of` yields `name(args)`; keep just `(args)` so it does not
     // duplicate the label.
-    let sig = signature_of(entry)?;
-    let paren = sig.find('(')?;
-    Some(sig[paren..].to_string())
+    let detail = entry.and_then(signature_of).and_then(|sig| {
+        let paren = sig.find('(')?;
+        Some(sig[paren..].to_string())
+    });
+    (kind, detail)
 }
 
 fn kind_of(kind: SymbolKind) -> CompletionItemKind {
@@ -1018,6 +1019,111 @@ mod tests {
         let src = "library(dplyr)\nacr\n";
         let got = labels(compute_completions(src, at_end(src, "acr"), &indexed_dplyr()).unwrap());
         assert!(got.contains(&"across".to_string()), "{got:?}");
+    }
+
+    fn assert_bare_member(items: &[CompletionItem], name: &str, package: &str) {
+        let matches: Vec<_> = items.iter().filter(|item| item.label == name).collect();
+        assert_eq!(matches.len(), 1, "expected one completion for {name}");
+        let item = &matches[0];
+        assert_eq!(
+            item.label_details
+                .as_ref()
+                .and_then(|details| details.description.as_deref()),
+            Some(package),
+        );
+        assert!(matches!(
+            serde_json::from_value(item.data.clone().unwrap()).unwrap(),
+            CompletionData::Member { package: owner, name: symbol }
+                if owner == package && symbol == name
+        ));
+    }
+
+    #[test]
+    fn bare_includes_tidyverse_member_exports() {
+        let mut dplyr = indexed_dplyr().package("dplyr").unwrap().clone();
+        dplyr.symbols[0].name = "mutate".into();
+        let mut tidyverse = dplyr.clone();
+        tidyverse.package = "tidyverse".into();
+        tidyverse.symbols.clear();
+        let harvested = IndexedProvider::from_indices([tidyverse, dplyr]);
+        let bundled = IndexedProvider::empty();
+
+        for (src, indexed) in [
+            ("library(tidyverse)\nmut", &harvested),
+            ("library(tidyverse)\nmut", &bundled),
+            ("library(tidyverse)\nlibrary(dplyr)\nmut", &harvested),
+            ("library(dplyr)\nmut", &harvested),
+        ] {
+            assert_bare_member(
+                &items(compute_completions(src, src.len(), indexed).unwrap()),
+                "mutate",
+                "dplyr",
+            );
+        }
+
+        let src = "library(tidyverse)\nmutate <- 1\nmut";
+        let got = items(compute_completions(src, src.len(), &harvested).unwrap());
+        let matches: Vec<_> = got.iter().filter(|item| item.label == "mutate").collect();
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].kind, Some(CompletionItemKind::VARIABLE));
+    }
+
+    #[test]
+    fn bare_member_completion_leaves_full_index_unloaded() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::new(dir.path().into());
+        let mut dplyr = documented_dplyr().package("dplyr").unwrap().clone();
+        dplyr.symbols.push(SymbolEntry {
+            name: "example_data".into(),
+            kind: SymbolKind::Data,
+            exported: true,
+            formals: None,
+            help: None,
+        });
+        cache.write_package(&dplyr).unwrap();
+        let indexed = IndexedProvider::from_cache_lazy(&cache);
+
+        let miss = "library(tidyverse)\nzzzzzz";
+        let got = labels(compute_completions(miss, miss.len(), &indexed).unwrap());
+        assert!(got.is_empty(), "{got:?}");
+        assert!(indexed.package_if_resident("dplyr").is_none());
+
+        let hit = "library(tidyverse)\nexample_dat";
+        let got = items(compute_completions(hit, hit.len(), &indexed).unwrap());
+        assert_bare_member(&got, "example_data", "dplyr");
+        assert_eq!(got[0].kind, Some(CompletionItemKind::VALUE));
+        assert!(indexed.package_if_resident("dplyr").is_none());
+
+        let hit = "library(tidyverse)\nacross";
+        let got = items(compute_completions(hit, hit.len(), &indexed).unwrap());
+        assert_bare_member(&got, "across", "dplyr");
+        let across = got.into_iter().find(|item| item.label == "across").unwrap();
+        let resolved = resolve_completion(across, &indexed);
+        assert_eq!(resolved.detail.as_deref(), Some("across(.cols, .fns)"));
+        assert!(resolved.documentation.is_some());
+        assert!(indexed.package_if_resident("dplyr").is_none());
+    }
+
+    #[test]
+    fn bare_uses_harvested_attach_set_and_member_export_tiers() {
+        let p = provider_with_unexported();
+        let member = p.package("pkg").unwrap().clone();
+        let mut meta = member.clone();
+        meta.package = "arityMetaFixture".into();
+        meta.attaches = vec!["pkg".into(), "aritySidecarFixture".into()];
+        meta.symbols.clear();
+        let indexed = IndexedProvider::from_indices([meta, member]);
+        let mut remote = remote("aritySidecarFixture", &["remote_fn"]);
+        remote.insert_package("pkg", ["remote_only_fn".into()]);
+
+        let src = "library(arityMetaFixture)\n";
+        let root = parse(src).cst;
+        let got =
+            items(completions_from_node(&root, TextSize::of(src), &indexed, &remote).unwrap());
+        assert_bare_member(&got, "pub_fn", "pkg");
+        assert_bare_member(&got, "remote_fn", "aritySidecarFixture");
+        assert!(!got.iter().any(|item| item.label == "priv_fn"));
+        assert!(!got.iter().any(|item| item.label == "remote_only_fn"));
     }
 
     #[test]

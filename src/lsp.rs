@@ -153,8 +153,9 @@ use crate::rindex::cache::{Cache, resolve_cache_root};
 use crate::rindex::discover::{referenced_in_source, with_default_packages};
 use crate::rindex::libpaths::LibrarySearch;
 use crate::rindex::provider::{
-    CompositeProvider, IndexedProvider, attach_members, base_names, base_package_of,
-    bundled_exports, package_indexed, resolve_origin,
+    CompositeProvider, IndexedProvider, attach_members, attached_package_names, base_names,
+    base_package_of, default_package_exports, package_export_names, package_indexed,
+    resolve_origin,
 };
 use crate::rindex::remote::{RemoteExports, Sidecar};
 use crate::rindex::schema::{Formal, PackageIndex, SymbolEntry, SymbolKind};
