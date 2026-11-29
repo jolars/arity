@@ -237,7 +237,7 @@ fn completions_from_context(
             internal,
             prefix,
         } => Some(build_response(
-            member_candidates(indexed, remote, &package, internal),
+            member_candidates(indexed, remote, &package, internal, 3),
             &prefix,
             true,
             indexed,
@@ -492,6 +492,7 @@ fn member_candidates(
     remote: &RemoteExports,
     package: &str,
     internal: bool,
+    sort_group: u8,
 ) -> Vec<Candidate> {
     if let Some(pkg) = indexed.package(package) {
         return pkg
@@ -501,7 +502,7 @@ fn member_candidates(
             .map(|s| Candidate {
                 label: s.name.to_string(),
                 kind: kind_of(s.kind),
-                sort_group: 3,
+                sort_group,
                 data: CompletionData::Member {
                     package: SmolStr::new(package),
                     name: s.name.clone(),
@@ -520,7 +521,7 @@ fn member_candidates(
             .map(|n| Candidate {
                 label: n.to_string(),
                 kind: CompletionItemKind::FUNCTION,
-                sort_group: 3,
+                sort_group,
                 data: CompletionData::Member {
                     package: SmolStr::new(package),
                     name: n.clone(),
@@ -666,40 +667,11 @@ fn bare_candidates(
         });
     }
 
-    // 2. Exports of `library()`-attached packages.
-    for pkg in model.loaded_packages() {
-        if let Some(idx) = indexed.package(&pkg.name) {
-            out.extend(
-                idx.symbols
-                    .iter()
-                    .filter(|s| s.exported)
-                    .map(|s| Candidate {
-                        label: s.name.to_string(),
-                        kind: kind_of(s.kind),
-                        sort_group: 1,
-                        data: CompletionData::Member {
-                            package: pkg.name.clone(),
-                            name: s.name.clone(),
-                        },
-                        origin: Some(pkg.name.clone()),
-                    }),
-            );
-        } else if let Some(names) = remote
-            .package_exports(&pkg.name)
-            .map(|it| it.collect::<Vec<_>>())
-            .or_else(|| bundled_exports(&pkg.name).map(|it| it.collect::<Vec<_>>()))
-        {
-            out.extend(names.into_iter().map(|n| Candidate {
-                label: n.to_string(),
-                kind: CompletionItemKind::FUNCTION,
-                sort_group: 1,
-                data: CompletionData::Member {
-                    package: pkg.name.clone(),
-                    name: n.clone(),
-                },
-                origin: Some(pkg.name.clone()),
-            }));
-        }
+    // 2. Exports of directly attached packages and the members they attach.
+    for package in model.loaded_packages().iter().flat_map(|pkg| {
+        std::iter::once(pkg.name.as_str()).chain(attach_members(indexed, &pkg.name))
+    }) {
+        out.extend(member_candidates(indexed, remote, package, false, 1));
     }
 
     // 3. Base-R default-package names.
@@ -1018,6 +990,75 @@ mod tests {
         let src = "library(dplyr)\nacr\n";
         let got = labels(compute_completions(src, at_end(src, "acr"), &indexed_dplyr()).unwrap());
         assert!(got.contains(&"across".to_string()), "{got:?}");
+    }
+
+    fn assert_bare_member(items: &[CompletionItem], name: &str, package: &str) {
+        let matches: Vec<_> = items.iter().filter(|item| item.label == name).collect();
+        assert_eq!(matches.len(), 1, "expected one completion for {name}");
+        let item = &matches[0];
+        assert_eq!(
+            item.label_details
+                .as_ref()
+                .and_then(|details| details.description.as_deref()),
+            Some(package),
+        );
+        assert!(matches!(
+            serde_json::from_value(item.data.clone().unwrap()).unwrap(),
+            CompletionData::Member { package: owner, name: symbol }
+                if owner == package && symbol == name
+        ));
+    }
+
+    #[test]
+    fn bare_includes_tidyverse_member_exports() {
+        let mut dplyr = indexed_dplyr().package("dplyr").unwrap().clone();
+        dplyr.symbols[0].name = "mutate".into();
+        let mut tidyverse = dplyr.clone();
+        tidyverse.package = "tidyverse".into();
+        tidyverse.symbols.clear();
+        let harvested = IndexedProvider::from_indices([tidyverse, dplyr]);
+        let bundled = IndexedProvider::empty();
+
+        for (src, indexed) in [
+            ("library(tidyverse)\nmut", &harvested),
+            ("library(tidyverse)\nmut", &bundled),
+            ("library(tidyverse)\nlibrary(dplyr)\nmut", &harvested),
+            ("library(dplyr)\nmut", &harvested),
+        ] {
+            assert_bare_member(
+                &items(compute_completions(src, src.len(), indexed).unwrap()),
+                "mutate",
+                "dplyr",
+            );
+        }
+
+        let src = "library(tidyverse)\nmutate <- 1\nmut";
+        let got = items(compute_completions(src, src.len(), &harvested).unwrap());
+        let matches: Vec<_> = got.iter().filter(|item| item.label == "mutate").collect();
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].kind, Some(CompletionItemKind::VARIABLE));
+    }
+
+    #[test]
+    fn bare_uses_harvested_attach_set_and_member_export_tiers() {
+        let p = provider_with_unexported();
+        let member = p.package("pkg").unwrap().clone();
+        let mut meta = member.clone();
+        meta.package = "arityMetaFixture".into();
+        meta.attaches = vec!["pkg".into(), "aritySidecarFixture".into()];
+        meta.symbols.clear();
+        let indexed = IndexedProvider::from_indices([meta, member]);
+        let mut remote = remote("aritySidecarFixture", &["remote_fn"]);
+        remote.insert_package("pkg", ["remote_only_fn".into()]);
+
+        let src = "library(arityMetaFixture)\n";
+        let root = parse(src).cst;
+        let got =
+            items(completions_from_node(&root, TextSize::of(src), &indexed, &remote).unwrap());
+        assert_bare_member(&got, "pub_fn", "pkg");
+        assert_bare_member(&got, "remote_fn", "aritySidecarFixture");
+        assert!(!got.iter().any(|item| item.label == "priv_fn"));
+        assert!(!got.iter().any(|item| item.label == "remote_only_fn"));
     }
 
     #[test]
