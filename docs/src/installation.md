@@ -9,7 +9,9 @@ For VS Code or Positron, the [Arity extension](guide/editors.md#vs-codepositron)
 includes the binary, so you can start with [editor setup](guide/editors.md). For
 formatting inside RStudio, install the [R package](#r-package-cran).
 
-After installtion, verify that Arity is available in your terminal:
+<span id="first-run"></span>
+
+After installation, verify that Arity is available in your terminal:
 
 ```sh
 arity --version
