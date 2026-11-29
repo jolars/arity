@@ -372,7 +372,7 @@ fn cli_format_dash_cannot_be_mixed_with_paths() {
 
 #[test]
 fn cli_format_check_rejects_stdin() {
-    let output = run_cli(["format", "--check", "-"], "x<-1\n");
+    let output = run_cli_no_stdin(["format", "--check", "-"]);
 
     assert_eq!(output.status.code(), Some(2));
     assert!(
