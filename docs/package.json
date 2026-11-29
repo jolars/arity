@@ -25,8 +25,8 @@
     "@codemirror/theme-one-dark": "^6",
     "@codemirror/view": "^6",
     "vitepress": "^1.6.4",
-    "vue": "^3.5.45",
-    "wrangler": "^4.165.0"
+    "vue": "^3.5.46",
+    "wrangler": "^4.168.0"
   },
   "overrides": {
     "vitepress": {
