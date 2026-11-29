@@ -303,6 +303,84 @@ fn completion_bare_includes_base_name() {
 }
 
 #[test]
+fn completion_bare_honors_meta_package_attachment_order() {
+    use arity::rindex::schema::{Formal, PackageIndex, SCHEMA_VERSION, SymbolEntry, SymbolKind};
+    use lsp_types::CompletionResponse;
+
+    let package = |name: &str, symbol: &str, parameter: &str| PackageIndex {
+        objects: Default::default(),
+        schema_version: SCHEMA_VERSION,
+        package: name.into(),
+        version: "1.0".into(),
+        lib_path: "/lib".into(),
+        title: None,
+        r_version: None,
+        harvested_at: 0,
+        attaches: Vec::new(),
+        symbols: vec![SymbolEntry {
+            name: symbol.into(),
+            kind: SymbolKind::Function,
+            exported: true,
+            formals: Some(vec![Formal {
+                name: parameter.into(),
+                default: None,
+            }]),
+            help: None,
+        }],
+    };
+    let mut dplyr = package("dplyr", "select", ".data");
+    dplyr
+        .symbols
+        .extend(package("dplyr", "filter", ".data").symbols);
+    let indexed = IndexedProvider::from_indices([
+        dplyr,
+        package("MASS", "select", "obj"),
+        package("stats", "filter", "x"),
+    ]);
+
+    for (src, label, owner, signature) in [
+        (
+            "library(tidyverse)\nlibrary(MASS)\nsel",
+            "select",
+            "MASS",
+            "(obj)",
+        ),
+        (
+            "library(MASS)\nlibrary(tidyverse)\nsel",
+            "select",
+            "dplyr",
+            "(.data)",
+        ),
+        (
+            "library(tidyverse)\nlibrary(MASS)\nlibrary(dplyr)\nsel",
+            "select",
+            "MASS",
+            "(obj)",
+        ),
+        (
+            "library(tidyverse)\nlibrary(stats)\nfil",
+            "filter",
+            "dplyr",
+            "(.data)",
+        ),
+    ] {
+        let CompletionResponse::List(list) = compute_completions(src, src.len(), &indexed).unwrap()
+        else {
+            panic!("expected a completion list");
+        };
+        let selected: Vec<_> = list
+            .items
+            .into_iter()
+            .filter(|i| i.label == label)
+            .collect();
+        assert_eq!(selected.len(), 1, "{src}");
+        let details = selected[0].label_details.as_ref().unwrap();
+        assert_eq!(details.description.as_deref(), Some(owner), "{src}");
+        assert_eq!(details.detail.as_deref(), Some(signature), "{src}");
+    }
+}
+
+#[test]
 fn reformats_unformatted_input() {
     let input = "x<-1\n";
     let style = FormatStyle::default();

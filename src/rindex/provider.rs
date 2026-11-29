@@ -84,13 +84,8 @@ pub(crate) fn resolve_origin_with_s7(
             candidates.push(SmolStr::new(pkg));
         }
     };
-    for pkg in loaded {
-        consider(&pkg.name);
-        // A meta-package (e.g. tidyverse) also attaches its core members, whose
-        // exports must resolve even though they aren't the meta-package's own.
-        for member in attach_members(indexed, &pkg.name) {
-            consider(member);
-        }
+    for package in attached_package_names(indexed, loaded) {
+        consider(package);
     }
     match candidates.len() {
         0 => PackageOrigin::Unknown,
@@ -112,6 +107,16 @@ pub fn attach_members<'a>(
         Some(harvested) => AttachMembers::Harvested(harvested.iter()),
         None => AttachMembers::Static(meta_package_members(pkg).iter()),
     }
+}
+
+/// Explicit attachments and their members in search-path insertion order.
+pub(crate) fn attached_package_names<'a>(
+    indexed: &'a IndexedProvider,
+    loaded: &'a [LoadedPackage],
+) -> impl Iterator<Item = &'a str> + 'a {
+    loaded.iter().flat_map(move |pkg| {
+        std::iter::once(pkg.name.as_str()).chain(attach_members(indexed, &pkg.name))
+    })
 }
 
 /// Two-variant iterator so [`attach_members`] allocates nothing on
@@ -154,14 +159,15 @@ pub(crate) fn package_exports_name(
     } else if remote.has_package(package) {
         remote.exports(package, name)
     } else if BASE_R.package_indexed(package) {
-        match BASE_R.origin(name, &[]) {
-            PackageOrigin::Resolved(owner) => owner == package,
-            PackageOrigin::Ambiguous(owners) => owners.iter().any(|owner| owner == package),
-            PackageOrigin::Unknown => false,
-        }
+        default_package_exports(package, name)
     } else {
         BUNDLED.exports(package, name)
     }
+}
+
+/// Does the default search path already include this export from `package`?
+pub(crate) fn default_package_exports(package: &str, name: &str) -> bool {
+    BASE_R.package_exports(package, name)
 }
 
 /// True if `name` is exported by one of R's default packages.
@@ -184,21 +190,28 @@ pub(crate) fn known_export_names<'a>(
     s7_version: S7Version,
 ) -> impl Iterator<Item = &'a SmolStr> + 'a {
     let base: &'a StaticBaseR = &BASE_R;
-    base.base_names().chain(loaded.iter().flat_map(move |pkg| {
-        std::iter::once(pkg.name.as_str())
-            .chain(attach_members(indexed, &pkg.name))
-            .flat_map(move |package| {
-                let exports: Box<dyn Iterator<Item = &'a SmolStr> + 'a> =
-                    if let Some(membership) = indexed.membership(package) {
-                        Box::new(membership.exports.iter())
-                    } else if let Some(exports) = remote.package_exports(package) {
-                        Box::new(exports)
-                    } else {
-                        Box::new(BUNDLED.package_exports(package).into_iter().flatten())
-                    };
-                exports.chain(s7_version.additional_exports(package))
-            })
-    }))
+    base.base_names().chain(
+        attached_package_names(indexed, loaded).flat_map(move |package| {
+            package_export_names(indexed, remote, package)
+                .chain(s7_version.additional_exports(package))
+        }),
+    )
+}
+
+/// Enumerate a package's exports without loading its symbol records.
+pub(crate) fn package_export_names<'a>(
+    indexed: &'a IndexedProvider,
+    remote: &'a RemoteExports,
+    package: &'a str,
+) -> Box<dyn Iterator<Item = &'a SmolStr> + 'a> {
+    if let Some(membership) = indexed.membership(package) {
+        Box::new(membership.exports.iter())
+    } else if let Some(exports) = remote.package_exports(package) {
+        Box::new(exports)
+    } else {
+        let bundled: &'a BundledPackages = &BUNDLED;
+        Box::new(bundled.package_exports(package).into_iter().flatten())
+    }
 }
 
 /// The default package that exports a base `name`, if any (for `resolve` to

@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use super::*;
 
 /// A lint request handed to the dedicated lint thread.
@@ -638,8 +640,8 @@ impl LintWorker {
                 &declared,
             );
         }
-        // Fetch names-only exports for referenced packages the offline tiers don't
-        // cover, when a sidecar URL is configured. Background, like `maybe_build`.
+        // Fetch names-only exports for referenced packages and attached members
+        // the offline tiers don't cover, when a sidecar URL is configured.
         self.maybe_fetch_remote(
             &anchor,
             cache_root.as_deref(),
@@ -980,9 +982,9 @@ impl LintWorker {
     }
 
     /// Spawn a background sidecar fetch for the document's referenced packages
-    /// that the offline tiers (base, harvested, bundled) don't already cover. On
-    /// success the fetched names-only batch is sent back on `remote_tx` for the
-    /// lint thread to merge and install. No-op unless a sidecar URL is configured.
+    /// and attached members that the offline tiers don't already cover. On
+    /// success the names-only batch goes back on `remote_tx` for the lint thread
+    /// to merge and install. No-op unless a sidecar URL is configured.
     fn maybe_fetch_remote(
         &mut self,
         anchor: &Path,
@@ -1042,13 +1044,10 @@ impl LintWorker {
     }
 }
 
-/// Packages to fetch from the sidecar for `source`: everything it references —
-/// plus everything the enclosing package's `DESCRIPTION` declares, which is why
-/// a dependency mentioned in no `.R` file still gets fetched — minus what the
-/// offline tiers already cover (base/default packages, locally
-/// harvested packages, and the bundled CRAN list — all captured by
-/// [`package_indexed`]) and minus what we've already attempted this session.
-/// Marks the returned packages as attempted so they aren't fetched twice.
+/// Packages to fetch from the sidecar for `source`: everything it references,
+/// any members it attaches, and everything the enclosing package's
+/// `DESCRIPTION` declares. Skip packages already covered by [`package_indexed`]
+/// and mark the returned packages as attempted for this session.
 pub(crate) fn packages_to_fetch(
     attempts: &mut HashSet<SmolStr>,
     indexed: &IndexedProvider,
@@ -1056,10 +1055,19 @@ pub(crate) fn packages_to_fetch(
     source: &str,
     declared: &[SmolStr],
 ) -> Vec<SmolStr> {
-    referenced_in_source(source)
+    let model = SemanticModel::build(&parse(source).cst);
+    let referenced: BTreeSet<_> = model
+        .referenced_packages()
+        .iter()
+        .map(SmolStr::as_str)
+        .chain(attached_package_names(indexed, model.loaded_packages()))
+        .collect();
+    referenced
         .into_iter()
-        .chain(declared.iter().cloned())
-        .filter(|pkg| !package_indexed(indexed, remote, pkg) && attempts.insert(pkg.clone()))
+        .chain(declared.iter().map(SmolStr::as_str))
+        .filter(|pkg| !package_indexed(indexed, remote, pkg))
+        .map(SmolStr::new)
+        .filter(|pkg| attempts.insert(pkg.clone()))
         .collect()
 }
 
@@ -1414,5 +1422,33 @@ mod tests {
         }
         let second = packages_to_fetch(&mut attempts, &indexed, &remote, src, &[]);
         assert!(second.is_empty(), "expected no re-attempt, got {second:?}");
+    }
+
+    #[test]
+    fn packages_to_fetch_expands_only_attached_meta_packages() {
+        let dplyr = indexed_dplyr();
+        let mut meta = dplyr.package("dplyr").unwrap().clone();
+        meta.package = "metapkg".into();
+        meta.attaches = vec![
+            "dplyr".into(),
+            "cachedmember".into(),
+            "missingmember".into(),
+        ];
+        let mut namespace = meta.clone();
+        namespace.package = "namespaceonly".into();
+        namespace.attaches = vec!["unattachedmember".into()];
+        let indexed = IndexedProvider::from_indices([
+            meta,
+            namespace,
+            dplyr.package("dplyr").unwrap().clone(),
+        ]);
+        let mut remote = RemoteExports::new();
+        remote.insert_package("cachedmember", []);
+        let mut attempts = HashSet::new();
+        let src = "library(metapkg)\nlibrary(metapkg)\nnamespaceonly::fn()\n";
+        let first = packages_to_fetch(&mut attempts, &indexed, &remote, src, &[]);
+        assert_eq!(first, ["missingmember"]);
+        let second = packages_to_fetch(&mut attempts, &indexed, &remote, src, &[]);
+        assert!(second.is_empty());
     }
 }

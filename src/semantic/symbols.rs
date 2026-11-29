@@ -653,6 +653,12 @@ impl StaticBaseR {
             .get(unbacktick(name))
             .and_then(|pkgs| pkgs.first())
     }
+
+    pub(crate) fn package_exports(&self, package: &str, name: &str) -> bool {
+        self.name_to_packages
+            .get(unbacktick(name))
+            .is_some_and(|packages| packages.iter().any(|owner| owner == package))
+    }
 }
 
 impl SymbolProvider for StaticBaseR {
