@@ -47,6 +47,7 @@ ROCR
 RPostgres
 RSQLite
 RSpectra
+RTMB
 RUnit
 Rcpp
 RcppAnnoy
@@ -91,6 +92,7 @@ bayestestR
 bbmle
 bdsmatrix
 bigD
+bigrquery
 bit
 bit64
 bitops
@@ -558,6 +560,7 @@ visNetwork
 vroom
 waldo
 warp
+watcher
 webp
 websocket
 webutils
