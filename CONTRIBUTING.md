@@ -75,9 +75,11 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings   # warning
 cargo fmt --all -- --check                   # keep changes rustfmt-clean
 ```
 
-Markdown prose is formatted by [`panache`](https://github.com/jolars/panache),
-which CI checks; [`panache.toml`](panache.toml) excludes the generated and
-non-prose files.
+The devenv shell installs a pre-commit hook that formats staged Markdown with
+Panache. CI checks the whole repository with the latest release. Without Nix,
+install [Panache](https://github.com/jolars/panache/releases/latest) and run
+`panache format --check .` from the repository root.
+[`panache.toml`](panache.toml) excludes generated and non-prose files.
 
 JavaScript and TypeScript are linted and formatted by
 [`biome`](https://biomejs.dev), on both a devenv git hook and a CI job.

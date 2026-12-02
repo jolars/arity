@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -125,6 +126,7 @@
 
       panache-format = {
         enable = true;
+        package = inputs.panache.packages.${pkgs.stdenv.hostPlatform.system}.default;
       };
     };
   };
