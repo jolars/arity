@@ -6,28 +6,33 @@ Arity: a language server, formatter, and linter for R
 
 ## Options
 
-`--config <PATH>`
-:   Path to an explicit `arity.toml` (skips discovery and `ARITY_CONFIG`)
+- **`--config <PATH>`**
 
-`--no-config`
-:   Ignore all config files, including `ARITY_CONFIG`, and use built-in defaults
+  Path to an explicit `arity.toml` (skips discovery and `ARITY_CONFIG`)
 
-`--color <WHEN>`
-:   When to use color in output
+- **`--no-config`**
 
-    Default value: `auto`
+  Ignore all config files, including `ARITY_CONFIG`, and use built-in defaults
 
-    Possible values:
+- **`--color <WHEN>`**
 
-    - `auto`: Colorize when writing to a terminal and `NO_COLOR` is unset (default)
-    - `always`: Always colorize
-    - `never`: Never colorize
+  When to use color in output
 
-`-q`, `--quiet`
-:   Suppress informational output (errors are still shown); under `format --check` this drops the per-file diff, leaving the list of files that would be reformatted and the summary
+  Default value: `auto`
 
-`-v`, `--verbose`
-:   Print extra informational output (e.g. per-command summaries)
+  Possible values:
+
+  - `auto`: Colorize when writing to a terminal and `NO_COLOR` is unset (default)
+  - `always`: Always colorize
+  - `never`: Never colorize
+
+- **`-q`, `--quiet`**
+
+  Suppress informational output (errors are still shown); under `format --check` this drops the per-file diff, leaving the list of files that would be reformatted and the summary
+
+- **`-v`, `--verbose`**
+
+  Print extra informational output (e.g. per-command summaries)
 
 ## `arity parse`
 
@@ -37,19 +42,23 @@ Parse and display the CST tree for debugging
 
 ### Arguments
 
-`<FILE>`
-:   Input file. Pass `-` for stdin, also read when the path is omitted and stdin is not a terminal
+- **`<FILE>`**
+
+  Input file. Pass `-` for stdin, also read when the path is omitted and stdin is not a terminal
 
 ### Options
 
-`--stdin-filename <PATH>`
-:   Filename the stdin buffer stands for; `.Rd` selects Rd parsing. Without it, stdin is parsed as R
+- **`--stdin-filename <PATH>`**
 
-`--quiet`
-:   Suppress CST output to stdout
+  Filename the stdin buffer stands for; `.Rd` selects Rd parsing. Without it, stdin is parsed as R
 
-`--verify`
-:   Verify parser losslessness (input must equal CST text)
+- **`--quiet`**
+
+  Suppress CST output to stdout
+
+- **`--verify`**
+
+  Verify parser losslessness (input must equal CST text)
 
 ## `arity format`
 
@@ -59,34 +68,43 @@ Format R files and package DESCRIPTIONs
 
 ### Arguments
 
-`<PATH>...`
-:   Input file(s) or director(ies). Pass `-` for stdin, also read when paths are omitted and stdin is not a terminal
+- **`<PATH>...`**
+
+  Input file(s) or director(ies). Pass `-` for stdin, also read when paths are omitted and stdin is not a terminal
 
 ### Options
 
-`--stdin-filename <PATH>`
-:   Filename the stdin buffer stands for; decides which grammar it is formatted as. Without it, stdin is formatted as R
+- **`--stdin-filename <PATH>`**
 
-`--verify`
-:   Verify idempotence and R syntax/comment preservation (does not write files)
+  Filename the stdin buffer stands for; decides which grammar it is formatted as. Without it, stdin is formatted as R
 
-`--check`
-:   Check formatting without writing changes; prints a diff for each file that would be reformatted and exits non-zero if any differ. Requires path arguments: there is no file on disk to report on when reading stdin
+- **`--verify`**
 
-`--line-width <N>`
-:   Override the configured line width
+  Verify idempotence and R syntax/comment preservation (does not write files)
 
-`--indent-width <N>`
-:   Override the configured indent width
+- **`--check`**
 
-`--exclude <PATTERN>`
-:   Additional gitignore-style exclude patterns (repeatable or comma-separated); augments the configured `exclude`/`extend-exclude`
+  Check formatting without writing changes; prints a diff for each file that would be reformatted and exits non-zero if any differ. Requires path arguments: there is no file on disk to report on when reading stdin
 
-`--force-exclude`
-:   Apply exclude patterns to files named explicitly on the command line too (they are normally always processed); for runners like pre-commit that pass staged files as arguments
+- **`--line-width <N>`**
 
-`--no-cache`
-:   Disable the persistent already-formatted cache (read and write) for this run; only affects `--check`
+  Override the configured line width
+
+- **`--indent-width <N>`**
+
+  Override the configured indent width
+
+- **`--exclude <PATTERN>`**
+
+  Additional gitignore-style exclude patterns (repeatable or comma-separated); augments the configured `exclude`/`extend-exclude`
+
+- **`--force-exclude`**
+
+  Apply exclude patterns to files named explicitly on the command line too (they are normally always processed); for runners like pre-commit that pass staged files as arguments
+
+- **`--no-cache`**
+
+  Disable the persistent already-formatted cache (read and write) for this run; only affects `--check`
 
 ## `arity lint`
 
@@ -98,45 +116,55 @@ Reads stdin when given `-`, or when paths are omitted and stdin is not a termina
 
 ### Arguments
 
-`<PATH>...`
-:   Input file(s) or director(ies). Pass `-` for stdin, also read when paths are omitted and stdin is not a terminal
+- **`<PATH>...`**
+
+  Input file(s) or director(ies). Pass `-` for stdin, also read when paths are omitted and stdin is not a terminal
 
 ### Options
 
-`--stdin-filename <PATH>`
-:   Filename to report for stdin input (for diagnostics)
+- **`--stdin-filename <PATH>`**
 
-`--fix`
-:   Apply safe autofixes in place and report what remains. With stdin, write fixed source to stdout; cannot combine with --output json
+  Filename to report for stdin input (for diagnostics)
 
-`--unsafe-fixes`
-:   Also apply fixes that may change behavior (requires --fix)
+- **`--fix`**
 
-`--select <RULE_ID>`
-:   Base rule selection (overrides config `select`); repeatable or comma-separated
+  Apply safe autofixes in place and report what remains. With stdin, write fixed source to stdout; cannot combine with --output json
 
-`--extend-select <RULE_ID>`
-:   Additional rules to run alongside config or `--select`; repeatable or comma-separated
+- **`--unsafe-fixes`**
 
-`--ignore <RULE_ID>`
-:   Disable these rules (overrides config `ignore`); repeatable or comma-separated
+  Also apply fixes that may change behavior (requires --fix)
 
-`--exclude <PATTERN>`
-:   Additional gitignore-style exclude patterns (repeatable or comma-separated); augments the configured `exclude`/`extend-exclude`
+- **`--select <RULE_ID>`**
 
-`--force-exclude`
-:   Apply exclude patterns to files named explicitly on the command line too (they are normally always processed); for runners like pre-commit that pass staged files as arguments
+  Base rule selection (overrides config `select`); repeatable or comma-separated
 
-`--output <OUTPUT>`
-:   Output format
+- **`--extend-select <RULE_ID>`**
 
-    Default value: `pretty`
+  Additional rules to run alongside config or `--select`; repeatable or comma-separated
 
-    Possible values:
+- **`--ignore <RULE_ID>`**
 
-    - `pretty`: Annotated multi-line snippets (default; matches jarl/rustc-style output)
-    - `concise`: One finding per line (`path:line:col: severity [rule] message`)
-    - `json`: JSON array of diagnostics, for editor integration
+  Disable these rules (overrides config `ignore`); repeatable or comma-separated
+
+- **`--exclude <PATTERN>`**
+
+  Additional gitignore-style exclude patterns (repeatable or comma-separated); augments the configured `exclude`/`extend-exclude`
+
+- **`--force-exclude`**
+
+  Apply exclude patterns to files named explicitly on the command line too (they are normally always processed); for runners like pre-commit that pass staged files as arguments
+
+- **`--output <OUTPUT>`**
+
+  Output format
+
+  Default value: `pretty`
+
+  Possible values:
+
+  - `pretty`: Annotated multi-line snippets (default; matches jarl/rustc-style output)
+  - `concise`: One finding per line (`path:line:col: severity [rule] message`)
+  - `json`: JSON array of diagnostics, for editor integration
 
 ## `arity index`
 
@@ -146,25 +174,31 @@ Build or refresh the installed-package introspection index
 
 ### Arguments
 
-`<PATH>...`
-:   Project path(s) to scan for referenced packages (default: ".")
+- **`<PATH>...`**
+
+  Project path(s) to scan for referenced packages (default: ".")
 
 ### Options
 
-`--force`
-:   Re-harvest even when the installed version is already indexed
+- **`--force`**
 
-`--no-help`
-:   Skip harvesting help (names only; faster)
+  Re-harvest even when the installed version is already indexed
 
-`--attach-probe`
-:   Probe what each meta-package attaches by running `library()` in a fresh R session (spawns R and executes package attach hooks; also enabled by setting `ARITY_ATTACH_PROBE`)
+- **`--no-help`**
 
-`--cache-dir <DIR>`
-:   Override the cache directory
+  Skip harvesting help (names only; faster)
 
-`--quiet`
-:   Suppress per-package progress output
+- **`--attach-probe`**
+
+  Probe what each meta-package attaches by running `library()` in a fresh R session (spawns R and executes package attach hooks; also enabled by setting `ARITY_ATTACH_PROBE`)
+
+- **`--cache-dir <DIR>`**
+
+  Override the cache directory
+
+- **`--quiet`**
+
+  Suppress per-package progress output
 
 ## `arity lsp`
 
@@ -180,10 +214,11 @@ Generate a shell completion script (write it to stdout)
 
 ### Arguments
 
-`<SHELL>`
-:   Shell to generate completions for
+- **`<SHELL>`**
 
-    Possible values: `bash`, `elvish`, `fish`, `powershell`, `zsh`
+  Shell to generate completions for
+
+  Possible values: `bash`, `elvish`, `fish`, `powershell`, `zsh`
 
 ## `arity init`
 
@@ -193,5 +228,6 @@ Write a starter `arity.toml` to the current directory
 
 ### Options
 
-`--force`
-:   Overwrite an existing `arity.toml`
+- **`--force`**
+
+  Overwrite an existing `arity.toml`
