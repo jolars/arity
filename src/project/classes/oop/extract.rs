@@ -468,10 +468,11 @@ pub(in crate::project::classes) fn project(
     root: &SyntaxNode,
     owners: &HashMap<TextRange, ClassOwner>,
     classes: &Extracted,
-    include_sites: bool,
+    sites: Option<SiteSelection>,
     s4_events: Vec<(TextRange, OopEvent)>,
     calls: &[FactoryCall],
 ) -> OopProjection {
+    let include_sites = sites.is_some();
     let mut projection = projection_for(model, root, owners, classes, include_sites, s4_events);
     projection.members();
     projection.mutations();
@@ -484,8 +485,8 @@ pub(in crate::project::classes) fn project(
     projection.s3_methods();
     projection.facts.class_lookups = class_lookups_in(model, root, calls, false);
     projection.events.sort_by_key(|(range, _)| range.end());
-    if include_sites {
-        projection.use_sites(calls);
+    if let Some(sites) = sites {
+        projection.use_sites(calls, sites);
     }
     let s4_calls = if include_sites {
         projection.s4_call_sites(&callable_frames, calls)
@@ -2225,7 +2226,7 @@ impl Projection<'_> {
         }
     }
 
-    fn use_sites(&mut self, calls: &[FactoryCall]) {
+    fn use_sites(&mut self, calls: &[FactoryCall], selection: SiteSelection) {
         for (range, occurrence) in &self.classes.occurrences {
             match occurrence {
                 ClassOccurrence::Declaration(key) => self.site(
@@ -2280,7 +2281,12 @@ impl Projection<'_> {
                 _ => None,
             })
             .collect();
+        // Declarations above supply context for alias resolution throughout
+        // the file. Ordinary uses only need to be resolved at requested spans.
         for (index, binding) in self.model.bindings().iter().enumerate() {
+            if !selection.contains(binding.def_range) {
+                continue;
+            }
             let Some(value) = stable_value(self.model, self.root, BindingId::from_index(index))
             else {
                 continue;
@@ -2302,7 +2308,7 @@ impl Projection<'_> {
         }
         known_sites.extend(self.sites.iter().map(|source| source.site.range));
         for ident in self.model.idents() {
-            if !known_sites.insert(ident.range) {
+            if !selection.contains(ident.range) || !known_sites.insert(ident.range) {
                 continue;
             }
             let Some(token) = self.root.covering_element(ident.range).into_token() else {
@@ -2325,6 +2331,9 @@ impl Projection<'_> {
         }
         for binary in self.root.descendants().filter_map(BinaryExpr::cast) {
             if let Some(namespace) = binary.namespace_access() {
+                if !selection.contains(namespace.name_token.text_range()) {
+                    continue;
+                }
                 if !known_sites.contains(&binary.syntax().text_range()) {
                     self.generic_use_sites(
                         namespace.name_token.text_range(),
@@ -2346,7 +2355,10 @@ impl Projection<'_> {
                 Some(SyntaxKind::AT) => true,
                 _ => continue,
             };
-            let Some(rhs) = binary.rhs() else {
+            let Some(rhs) = binary
+                .rhs()
+                .filter(|rhs| selection.contains(rhs.text_range()))
+            else {
                 continue;
             };
             let Some(name) = literal(&rhs) else {

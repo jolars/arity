@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use super::*;
+use crate::semantic::LoadedPackage;
 
 /// A lint request handed to the dedicated lint thread.
 pub(crate) struct LintRequest {
@@ -110,6 +111,26 @@ pub(crate) fn spawn_lint_thread(
 pub(crate) struct AnalyzeDone {
     uri: Uri,
     version: i32,
+    index: Option<IndexRequest>,
+}
+
+/// Reuse the lint's semantic snapshot for package discovery. The writer owns
+/// harvest and fetch attempts and receives only the package lists.
+struct IndexRequest {
+    anchor: PathBuf,
+    cache_root: PathBuf,
+    config: IndexConfig,
+    declared: Vec<SmolStr>,
+    referenced: Vec<SmolStr>,
+    attached: Vec<LoadedPackage>,
+}
+
+impl IndexRequest {
+    fn with_references(mut self, model: &SemanticModel) -> Self {
+        self.referenced = model.referenced_packages().to_vec();
+        self.attached = model.loaded_packages().to_vec();
+        self
+    }
 }
 
 /// The single in-flight read-phase analyze, if any.
@@ -276,6 +297,9 @@ impl LintWorker {
                         // (different version) must not clear the new analyze.
                         if matches!(&self.inflight, Some(f) if f.uri == done.uri && f.version == done.version) {
                             self.inflight = None;
+                            if let Some(index) = done.index {
+                                self.update_package_index(&index);
+                            }
                         }
                         self.try_dispatch();
                     });
@@ -624,38 +648,16 @@ impl LintWorker {
             }
         };
 
-        // `auto_build` reads the buffer + the current salsa index and mutates
-        // `index_attempts`, so it stays on the lint thread; it spawns its own
-        // background build, whose result is installed back here on `build_rx`.
-        // The enclosing package's declared dependencies count as referenced even
-        // when no `.R` file mentions them: they are exactly what the file is
-        // entitled to use, and the undefined-symbol gates need them enumerable.
-        let declared = self.declared_packages_for(&req.path);
-        if req.index_config.auto_build {
-            self.maybe_build(
-                &anchor,
-                cache_root.as_deref(),
-                &req.index_config,
-                req.buffer.text(),
-                &declared,
-            );
-        }
-        // Fetch names-only exports for referenced packages and attached members
-        // the offline tiers don't cover, when a sidecar URL is configured.
-        self.maybe_fetch_remote(
-            &anchor,
-            cache_root.as_deref(),
-            &req.index_config,
-            req.buffer.text(),
-            &declared,
-        );
+        let index = self
+            .index_request(&req, anchor, cache_root)
+            .map(|request| (active, request));
 
         // The snapshot carries the salsa library index, so `analyze_prepared`
         // resolves undefined symbols through it; this provider is only the
         // fallback for rules that read static base-R facts (`is_base`).
         let fallback = CompositeProvider::base_only();
         let buffer = Arc::clone(&req.buffer);
-        self.spawn_analyze(&req, buffer, move |analysis| {
+        self.spawn_analyze(&req, buffer, index, move |analysis| {
             crate::linter::check::analyze_prepared(analysis, &prepared, &fallback)
         })
     }
@@ -704,23 +706,9 @@ impl LintWorker {
         self.ensure_remote(cache_root.as_deref(), &req.index_config);
         // A `DESCRIPTION` names exactly the packages its author is entitled to
         // use, so opening one warms the harvest for them — no R source needed.
-        let declared = self.declared_packages_for(&req.path);
-        if req.index_config.auto_build {
-            self.maybe_build(
-                &root,
-                cache_root.as_deref(),
-                &req.index_config,
-                "",
-                &declared,
-            );
+        if let Some(index) = self.index_request(&req, root, cache_root) {
+            self.update_package_index(&index);
         }
-        self.maybe_fetch_remote(
-            &root,
-            cache_root.as_deref(),
-            &req.index_config,
-            "",
-            &declared,
-        );
 
         let rules = match self.resolved_rules(&req.lint_config) {
             Ok(rules) => rules,
@@ -733,7 +721,7 @@ impl LintWorker {
         let buffer = Arc::clone(&req.buffer);
         let path = req.path.clone();
         let content = req.buffer.text_arc();
-        self.spawn_analyze(&req, buffer, move |analysis| {
+        self.spawn_analyze(&req, buffer, None, move |analysis| {
             crate::linter::check::check_description_in_project(analysis, &path, &content, &rules)
         })
     }
@@ -753,6 +741,7 @@ impl LintWorker {
         &mut self,
         req: &LintRequest,
         buffer: Arc<TextBuffer>,
+        discover_index: Option<(SourceFile, IndexRequest)>,
         analyze: impl FnOnce(&Analysis) -> Vec<Diagnostic> + Send + 'static,
     ) -> bool {
         let snapshot = self.db.snapshot();
@@ -767,7 +756,12 @@ impl LintWorker {
 
         let encoding = self.position_encoding;
         self.read_spawner.spawn(move || {
-            let result = salsa::Cancelled::catch(AssertUnwindSafe(|| analyze(&snapshot)));
+            let mut index = None;
+            let result = salsa::Cancelled::catch(AssertUnwindSafe(|| {
+                index = discover_index
+                    .map(|(file, request)| request.with_references(snapshot.semantic_model(file)));
+                analyze(&snapshot)
+            }));
             if let Ok(diagnostics) = result {
                 let line_index = buffer.line_index();
                 let diags: Vec<LspDiagnostic> = diagnostics
@@ -782,7 +776,11 @@ impl LintWorker {
                 });
             }
             drop(snapshot);
-            let _ = done_tx.send(AnalyzeDone { uri, version });
+            let _ = done_tx.send(AnalyzeDone {
+                uri,
+                version,
+                index,
+            });
         });
         true
     }
@@ -888,28 +886,48 @@ impl LintWorker {
             .collect()
     }
 
-    fn maybe_build(
-        &mut self,
-        anchor: &Path,
-        cache_root: Option<&Path>,
-        cfg: &IndexConfig,
-        source: &str,
-        declared: &[SmolStr],
-    ) {
-        // No resolvable cache root means nowhere to harvest into; leave the
-        // packages unmarked so a root appearing later can still build them.
-        let Some(cache_root) = cache_root.map(Path::to_path_buf) else {
-            return;
-        };
+    fn index_request(
+        &self,
+        req: &LintRequest,
+        anchor: PathBuf,
+        cache_root: Option<PathBuf>,
+    ) -> Option<IndexRequest> {
+        let cache_root = cache_root?;
+        (req.index_config.auto_build || req.index_config.remote_url.is_some()).then(|| {
+            IndexRequest {
+                anchor,
+                cache_root,
+                config: req.index_config.clone(),
+                declared: self.declared_packages_for(&req.path),
+                referenced: Vec::new(),
+                attached: Vec::new(),
+            }
+        })
+    }
+
+    fn update_package_index(&mut self, request: &IndexRequest) {
+        if request.config.auto_build {
+            self.maybe_build(request);
+        }
+        self.maybe_fetch_remote(request);
+    }
+
+    fn maybe_build(&mut self, request: &IndexRequest) {
         let current = self.db.library_data();
         let empty = IndexedProvider::empty();
         let indexed = current.as_deref().unwrap_or(&empty);
-        let to_build = packages_to_build(&mut self.index_attempts, indexed, source, declared);
+        let to_build = packages_to_build(
+            &mut self.index_attempts,
+            indexed,
+            &request.referenced,
+            &request.declared,
+        );
         if to_build.is_empty() {
             return;
         }
-        let cfg = cfg.clone();
-        let anchor = anchor.to_path_buf();
+        let cache_root = request.cache_root.clone();
+        let cfg = request.config.clone();
+        let anchor = request.anchor.clone();
         let build_tx = self.build_tx.clone();
         let out_tx = self.out_tx.clone();
         self.index_pool.spawn(move || {
@@ -985,20 +1003,8 @@ impl LintWorker {
     /// and attached members that the offline tiers don't already cover. On
     /// success the names-only batch goes back on `remote_tx` for the lint thread
     /// to merge and install. No-op unless a sidecar URL is configured.
-    fn maybe_fetch_remote(
-        &mut self,
-        anchor: &Path,
-        cache_root: Option<&Path>,
-        cfg: &IndexConfig,
-        source: &str,
-        declared: &[SmolStr],
-    ) {
-        let Some(url) = cfg.remote_url.as_deref() else {
-            return;
-        };
-        // No resolvable cache root means nowhere to persist the fetched names;
-        // leave the packages unmarked so a root appearing later can fetch them.
-        let Some(cache_root) = cache_root.map(Path::to_path_buf) else {
+    fn maybe_fetch_remote(&mut self, request: &IndexRequest) {
+        let Some(url) = request.config.remote_url.as_deref() else {
             return;
         };
         let empty_index = IndexedProvider::empty();
@@ -1007,13 +1013,19 @@ impl LintWorker {
         let empty_remote = RemoteExports::new();
         let remote = self.db.remote_exports();
         let remote = remote.as_deref().unwrap_or(&empty_remote);
-        let to_fetch =
-            packages_to_fetch(&mut self.remote_attempts, index, remote, source, declared);
+        let to_fetch = packages_to_fetch(
+            &mut self.remote_attempts,
+            index,
+            remote,
+            &request.referenced,
+            &request.attached,
+            &request.declared,
+        );
         if to_fetch.is_empty() {
             return;
         }
         let url = url.to_string();
-        let _ = anchor;
+        let cache_root = request.cache_root.clone();
         let remote_tx = self.remote_tx.clone();
         let out_tx = self.out_tx.clone();
         self.index_pool.spawn(move || {
@@ -1044,23 +1056,22 @@ impl LintWorker {
     }
 }
 
-/// Packages to fetch from the sidecar for `source`: everything it references,
+/// Packages to fetch from the sidecar: everything the file references,
 /// any members it attaches, and everything the enclosing package's
 /// `DESCRIPTION` declares. Skip packages already covered by [`package_indexed`]
 /// and mark the returned packages as attempted for this session.
-pub(crate) fn packages_to_fetch(
+fn packages_to_fetch(
     attempts: &mut HashSet<SmolStr>,
     indexed: &IndexedProvider,
     remote: &RemoteExports,
-    source: &str,
+    referenced: &[SmolStr],
+    attached: &[LoadedPackage],
     declared: &[SmolStr],
 ) -> Vec<SmolStr> {
-    let model = SemanticModel::build(&parse(source).cst);
-    let referenced: BTreeSet<_> = model
-        .referenced_packages()
+    let referenced: BTreeSet<_> = referenced
         .iter()
         .map(SmolStr::as_str)
-        .chain(attached_package_names(indexed, model.loaded_packages()))
+        .chain(attached_package_names(indexed, attached))
         .collect();
     referenced
         .into_iter()
@@ -1071,8 +1082,8 @@ pub(crate) fn packages_to_fetch(
         .collect()
 }
 
-/// Packages to harvest for `source`: the always-attached default packages plus
-/// everything `source` references and everything the enclosing package
+/// Packages to harvest: the always-attached default packages plus
+/// everything the file references and everything the enclosing package
 /// declares, minus what we already hold a *harvested*
 /// index for and minus what we've already attempted this session. Marks the
 /// returned packages as attempted so they aren't built twice.
@@ -1081,15 +1092,17 @@ pub(crate) fn packages_to_fetch(
 /// harvested data?), not mere name-resolvability: the default packages and the
 /// bundled-CRAN packages resolve by name from static lists, but those carry no
 /// help or formals, so they still need a real harvest for hover and signatures.
-pub(crate) fn packages_to_build(
+fn packages_to_build(
     attempts: &mut HashSet<SmolStr>,
     indexed: &IndexedProvider,
-    source: &str,
+    referenced: &[SmolStr],
     declared: &[SmolStr],
 ) -> Vec<SmolStr> {
     let mut candidates: Vec<SmolStr> = Vec::new();
-    let referenced: Vec<SmolStr> = referenced_in_source(source)
+    let referenced: BTreeSet<_> = referenced.iter().collect();
+    let referenced: Vec<SmolStr> = referenced
         .into_iter()
+        .cloned()
         .chain(declared.iter().cloned())
         .collect();
     for pkg in with_default_packages(referenced) {
@@ -1338,7 +1351,8 @@ mod tests {
         // referenced-but-unharvested package (stats is a default; notarealpkg
         // is neither default nor harvested) still need a build for rich data.
         let src = "library(dplyr)\nlibrary(stats)\nlibrary(notarealpkg)\n";
-        let first = packages_to_build(&mut attempts, &indexed, src, &[]);
+        let model = SemanticModel::build(&parse(src).cst);
+        let first = packages_to_build(&mut attempts, &indexed, model.referenced_packages(), &[]);
         assert!(
             !first.contains(&SmolStr::new("dplyr")),
             "harvested dep skipped"
@@ -1350,7 +1364,7 @@ mod tests {
             );
         }
         assert!(first.contains(&SmolStr::new("notarealpkg")));
-        let second = packages_to_build(&mut attempts, &indexed, src, &[]);
+        let second = packages_to_build(&mut attempts, &indexed, model.referenced_packages(), &[]);
         assert!(second.is_empty(), "expected no re-attempt, got {second:?}");
     }
 
@@ -1374,7 +1388,7 @@ mod tests {
         };
         let indexed = IndexedProvider::from_indices([meta]);
         let mut attempts = HashSet::new();
-        let got = packages_to_build(&mut attempts, &indexed, "library(metaverse)\n", &[]);
+        let got = packages_to_build(&mut attempts, &indexed, &["metaverse".into()], &[]);
         assert!(
             got.contains(&SmolStr::new("helperpkg")),
             "harvested attach member should be queued, got {got:?}"
@@ -1390,7 +1404,7 @@ mod tests {
         let got = packages_to_build(
             &mut attempts,
             &IndexedProvider::empty(),
-            "library(tidyverse)\n",
+            &["tidyverse".into()],
             &[],
         );
         assert!(got.contains(&SmolStr::new("tidyverse")));
@@ -1409,7 +1423,15 @@ mod tests {
         // dplyr: locally harvested. data.table: bundled. stats: a default package.
         // alreadyremote: already in the sidecar. notonremote: genuinely uncovered.
         let src = "library(dplyr)\nlibrary(data.table)\nlibrary(stats)\nlibrary(alreadyremote)\nlibrary(notonremote)\n";
-        let first = packages_to_fetch(&mut attempts, &indexed, &remote, src, &[]);
+        let model = SemanticModel::build(&parse(src).cst);
+        let first = packages_to_fetch(
+            &mut attempts,
+            &indexed,
+            &remote,
+            model.referenced_packages(),
+            model.loaded_packages(),
+            &[],
+        );
         assert!(
             first.contains(&SmolStr::new("notonremote")),
             "uncovered package fetched, got {first:?}"
@@ -1420,7 +1442,14 @@ mod tests {
                 "{skip} is offline-covered and must not be fetched, got {first:?}"
             );
         }
-        let second = packages_to_fetch(&mut attempts, &indexed, &remote, src, &[]);
+        let second = packages_to_fetch(
+            &mut attempts,
+            &indexed,
+            &remote,
+            model.referenced_packages(),
+            model.loaded_packages(),
+            &[],
+        );
         assert!(second.is_empty(), "expected no re-attempt, got {second:?}");
     }
 
@@ -1446,9 +1475,24 @@ mod tests {
         remote.insert_package("cachedmember", []);
         let mut attempts = HashSet::new();
         let src = "library(metapkg)\nlibrary(metapkg)\nnamespaceonly::fn()\n";
-        let first = packages_to_fetch(&mut attempts, &indexed, &remote, src, &[]);
+        let model = SemanticModel::build(&parse(src).cst);
+        let first = packages_to_fetch(
+            &mut attempts,
+            &indexed,
+            &remote,
+            model.referenced_packages(),
+            model.loaded_packages(),
+            &[],
+        );
         assert_eq!(first, ["missingmember"]);
-        let second = packages_to_fetch(&mut attempts, &indexed, &remote, src, &[]);
+        let second = packages_to_fetch(
+            &mut attempts,
+            &indexed,
+            &remote,
+            model.referenced_packages(),
+            model.loaded_packages(),
+            &[],
+        );
         assert!(second.is_empty());
     }
 }

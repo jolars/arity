@@ -150,7 +150,7 @@ use crate::parser::{
 use crate::project::DefKind;
 use crate::rindex::build::{BuildOptions, build_index_for_lsp};
 use crate::rindex::cache::{Cache, resolve_cache_root};
-use crate::rindex::discover::{referenced_in_source, with_default_packages};
+use crate::rindex::discover::with_default_packages;
 use crate::rindex::libpaths::LibrarySearch;
 use crate::rindex::provider::{
     CompositeProvider, IndexedProvider, attach_members, attached_package_names, base_names,

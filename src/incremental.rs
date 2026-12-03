@@ -7,7 +7,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use rowan::TextRange;
 use salsa::{Durability, Setter};
@@ -768,9 +768,22 @@ fn method_semantic_model(db: &dyn IncrementalDb, file: SourceFile) -> Option<Sem
     }
     let lexical = semantic_model(db, file);
     let root = parsed_tree_root(db, file);
-    let model = crate::project::classes::apply_method_environments(lexical, &root, environments)
-        .unwrap_or_else(|| lexical.clone());
-    Some(crate::project::classes::apply_dispatch_contexts(&model, &root, dispatch).unwrap_or(model))
+    let method_model =
+        crate::project::classes::apply_method_environments(lexical, &root, environments);
+    // Applying a method environment can change which bindings resolve at
+    // registration sites. Reuse the lexical projection only for the lexical model.
+    let method_sites = (method_model.is_none() && !dispatch.methods.is_empty()).then(|| {
+        crate::project::classes::editor_class_facts(db, file)
+            .method_implementations
+            .as_slice()
+    });
+    crate::project::classes::apply_dispatch_contexts_with_sites(
+        method_model.as_ref().unwrap_or(lexical),
+        &root,
+        dispatch,
+        method_sites,
+    )
+    .or(method_model)
 }
 
 /// Dispatch availability and generated generic names contain no body ranges.
@@ -940,7 +953,9 @@ pub fn file_class_defs(db: &dyn IncrementalDb, file: SourceFile) -> FileClassFac
         kind: QueryKind::FileClassDefs,
         file: Some(file),
     });
-    crate::project::file_class_defs(semantic_model(db, file), &parsed_tree_root(db, file))
+    crate::project::classes::editor_class_facts(db, file)
+        .facts
+        .clone()
 }
 
 /// Current spans for object system navigation. Keep them separate from the range-free
@@ -954,6 +969,21 @@ pub(crate) fn file_class_source(
         semantic_model(db, file),
         &parsed_tree_root(db, file),
     )
+}
+
+// Cache the first definition's focused projection for the current text and
+// lexical semantics. A second position can amortize the whole-file projection.
+#[salsa::tracked(returns(ref), no_eq, unsafe(non_salsa_values), lru = 16)]
+fn file_class_name_source(
+    db: &dyn IncrementalDb,
+    file: SourceFile,
+) -> OnceLock<(
+    rowan::TextSize,
+    Option<crate::project::classes::ClassSourceSites>,
+)> {
+    let _ = parsed_document(db, file);
+    let _ = semantic_model(db, file);
+    OnceLock::new()
 }
 
 /// Body-local callee origins, shared by repeated workspace reference requests.
@@ -2183,19 +2213,32 @@ impl Analysis {
         path: &Path,
         root: &SyntaxNode,
         model: &SemanticModel,
+        name_offset: Option<rowan::TextSize>,
     ) -> Option<(&FileClassFacts, &crate::project::classes::ClassSourceSites)> {
         let file = self.lookup_file(path)?;
         let tracked = &*parsed_document(&self.0, file).green;
-        if (std::ptr::eq(root.green(), tracked) || root.green() == tracked)
-            && model.s7_version == semantic_model(&self.0, file).s7_version
-        {
-            Some((
-                file_class_defs(&self.0, file),
-                &file_class_source(&self.0, file).1,
-            ))
-        } else {
-            None
+        if !std::ptr::eq(root.green(), tracked) && root.green() != tracked {
+            return None;
         }
+        let lexical = semantic_model(&self.0, file);
+        if model.s7_version != lexical.s7_version {
+            return None;
+        }
+        if let Some(offset) = name_offset {
+            let (first, sites) = file_class_name_source(&self.0, file).get_or_init(|| {
+                let sites =
+                    crate::project::classes::class_source_sites_for_name(lexical, root, offset)
+                        .map(|(_, sites)| sites);
+                (offset, sites)
+            });
+            if offset == *first {
+                return Some((file_class_defs(&self.0, file), sites.as_ref()?));
+            }
+        }
+        Some((
+            file_class_defs(&self.0, file),
+            &file_class_source(&self.0, file).1,
+        ))
     }
 
     pub(crate) fn tracked_outline_source(

@@ -424,6 +424,9 @@ impl Suggestions {
         }
         let mut found: Option<SmolStr> = None;
         let mut consider = |name: &str| -> Option<()> {
+            if self.remaining.is_multiple_of(256) {
+                ctx.check_cancelled();
+            }
             self.remaining = self.remaining.checked_sub(1)?;
             let name = unbacktick(name);
             let Some(chars) = bounded_chars(name) else {

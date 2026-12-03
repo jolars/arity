@@ -12,6 +12,7 @@ mod dispatch;
 mod editor;
 pub(crate) use editor::{EditorCallable, EditorRead, ObjectHelp, dispatch_labels};
 mod environments;
+pub(crate) use dispatch::apply_dispatch_contexts_with_sites;
 pub use dispatch::{
     DispatchContexts, DispatchEnvironment, GenericEffect, NamedDispatchEnvironment,
     apply_dispatch_contexts,
@@ -386,7 +387,7 @@ pub enum ClassOccurrence {
 
 pub(crate) struct Extracted {
     owners: HashMap<TextRange, ClassOwner>,
-    facts: FileClassFacts,
+    pub(crate) facts: FileClassFacts,
     locations: Vec<ClassLocation>,
     occurrences: Vec<(TextRange, ClassOccurrence)>,
     oop_sites: Vec<OopSourceSite>,
@@ -397,7 +398,7 @@ pub(crate) struct Extracted {
     s4_calls: Vec<S4CallSite>,
     s4_old_class_sites: BTreeMap<ClassKey, TextRange>,
     s4_package_load_sites: Vec<s4_dispatch::S4PackageLoadSite>,
-    method_implementations: Vec<MethodImplementationSite>,
+    pub(crate) method_implementations: Vec<MethodImplementationSite>,
 }
 
 impl Extracted {
@@ -411,9 +412,8 @@ impl Extracted {
     }
 }
 
-// The editor projection stores ranges and owned facts, with no salsa IDs or
-// red syntax nodes. Its ranges change with the tree, and no downstream query
-// depends on this memo, so there is no need to compare successive results.
+// The projection stores current ranges and owned facts, with no salsa IDs or
+// red nodes. The range-free facts backdate separately in `file_class_defs`.
 #[salsa::tracked(returns(ref), no_eq, unsafe(non_salsa_values), lru = 16)]
 pub(crate) fn editor_class_facts(
     db: &dyn crate::incremental::IncrementalDb,
@@ -468,6 +468,21 @@ pub(crate) fn class_source_sites(
     root: &SyntaxNode,
 ) -> (FileClassFacts, ClassSourceSites) {
     into_class_source_sites(extract(model, root, true))
+}
+
+pub(crate) fn class_source_sites_for_name(
+    model: &SemanticModel,
+    root: &SyntaxNode,
+    offset: TextSize,
+) -> Option<(FileClassFacts, ClassSourceSites)> {
+    let (token, value) = class_name_at(root, offset)?;
+    let ranges = [token.text_range(), value.text_range()];
+    let extracted = extract_with_sites(model, root, Some(SiteSelection::Name(ranges)));
+    let (facts, mut sites) = into_class_source_sites(extracted);
+    sites
+        .oop
+        .retain(|source| ranges.contains(&source.site.range));
+    Some((facts, sites))
 }
 
 pub(crate) fn class_source_sites_at(
@@ -624,6 +639,30 @@ fn class_occurrence(
 }
 
 fn extract(model: &SemanticModel, root: &SyntaxNode, include_sites: bool) -> Extracted {
+    extract_with_sites(model, root, include_sites.then_some(SiteSelection::All))
+}
+
+#[derive(Clone, Copy)]
+enum SiteSelection {
+    All,
+    Name([TextRange; 2]),
+}
+
+impl SiteSelection {
+    fn contains(self, range: TextRange) -> bool {
+        match self {
+            Self::All => true,
+            Self::Name(ranges) => ranges.contains(&range),
+        }
+    }
+}
+
+fn extract_with_sites(
+    model: &SemanticModel,
+    root: &SyntaxNode,
+    sites: Option<SiteSelection>,
+) -> Extracted {
+    let include_sites = sites.is_some();
     // Every object system projects the same callee provenance from this tree.
     let factory_calls = factories(model, root);
     let calls: Vec<_> = factory_calls
@@ -1081,7 +1120,7 @@ fn extract(model: &SemanticModel, root: &SyntaxNode, include_sites: bool) -> Ext
         root,
         &owners,
         &result,
-        include_sites,
+        sites,
         s4_events,
         &factory_calls,
     );
@@ -1547,6 +1586,51 @@ fn token_at(root: &SyntaxNode, offset: TextSize) -> Option<SyntaxToken> {
 mod tests {
     use super::*;
     use crate::parser::parse;
+
+    #[test]
+    fn focused_name_sites_match_the_whole_file_projection() {
+        let source = "
+Parent <- R6::R6Class('Parent', public = list(value = 1))
+alias <- Parent
+obj <- alias$new()
+obj$value
+Child <- R6::R6Class('Child', inherit = alias)
+remote <- pkg:::external
+remote()
+describe <- function(x) UseMethod('describe')
+describe.Parent <- function(x) x
+method <- describe.Parent
+method(obj)
+methods::setClass('Formal')
+methods::new('Formal')
+plain <- function() 1
+plain()
+";
+        let root = parse(source).cst;
+        let model = SemanticModel::build(&root);
+        let (facts, all) = class_source_sites(&model, &root);
+        for token in root
+            .descendants_with_tokens()
+            .filter_map(SyntaxElement::into_token)
+            .filter(|token| matches!(token.kind(), SyntaxKind::IDENT | SyntaxKind::STRING))
+        {
+            let offset = token.text_range().start() + TextSize::new(1);
+            let Some((token, value)) = class_name_at(&root, offset) else {
+                continue;
+            };
+            let (focused_facts, focused) =
+                class_source_sites_for_name(&model, &root, token.text_range().start()).unwrap();
+            let ranges = [token.text_range(), value.text_range()];
+            assert_eq!(focused_facts, facts);
+            assert!(
+                focused.oop.iter().eq(all
+                    .oop
+                    .iter()
+                    .filter(|source| ranges.contains(&source.site.range))),
+                "different sites for {token:?}",
+            );
+        }
+    }
 
     struct Projection {
         system: ClassSystem,

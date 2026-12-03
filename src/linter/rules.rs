@@ -607,9 +607,14 @@ pub struct RuleContext<'a> {
     roxygen_topics: OnceLock<RoxygenTopics>,
     source_read_bindings:
         OnceLock<HashMap<rowan::TextRange, crate::project::source_env::SourceRead>>,
+    check_cancelled: &'a dyn Fn(),
 }
 
 impl RuleContext<'_> {
+    pub(crate) fn check_cancelled(&self) {
+        (self.check_cancelled)();
+    }
+
     /// The file's Rd topics, grouped by topic key.
     ///
     /// roxygen2 merges every block resolving to the same topic into one `.Rd`
@@ -1045,6 +1050,21 @@ pub fn run_rules(
     symbols: &dyn SymbolProvider,
     file: &FileContext<'_>,
 ) -> Vec<Diagnostic> {
+    run_rules_with_cancellation(resolved, path, root, model, cfg, symbols, file, &|| {})
+}
+
+#[expect(clippy::too_many_arguments, reason = "shares the run_rules inputs")]
+pub(crate) fn run_rules_with_cancellation(
+    resolved: &ResolvedRules,
+    path: &Path,
+    root: &SyntaxNode,
+    model: &SemanticModel,
+    cfg: &FileControlFlow,
+    symbols: &dyn SymbolProvider,
+    file: &FileContext<'_>,
+    check_cancelled: &dyn Fn(),
+) -> Vec<Diagnostic> {
+    check_cancelled();
     let ignored = resolved.per_file_ignores.ignored_rules(path);
     let enabled = resolved.enabled_except(&ignored);
     let suppressions = SuppressionMap::build(root);
@@ -1067,6 +1087,7 @@ pub fn run_rules(
         description_compat: OnceLock::new(),
         roxygen_topics: OnceLock::new(),
         source_read_bindings: OnceLock::new(),
+        check_cancelled,
     };
     let rules = &resolved.rules;
     let mut all = Vec::new();
@@ -1075,7 +1096,10 @@ pub fn run_rules(
     // (`descendants_with_tokens`) so token-level rules can subscribe to e.g.
     // `IDENT` or `COMMENT`.
     if resolved.any_node_rules {
-        for el in root.descendants_with_tokens() {
+        for (index, el) in root.descendants_with_tokens().enumerate() {
+            if index.is_multiple_of(256) {
+                ctx.check_cancelled();
+            }
             for &i in &resolved.by_kind[el.kind() as usize] {
                 if !ignored.contains(rules[i].id()) {
                     rules[i].check(&el, &ctx, &mut all);
@@ -1087,6 +1111,7 @@ pub fn run_rules(
     // Whole-file pass for model-/comment-driven rules.
     for rule in rules {
         if !ignored.contains(rule.id()) {
+            ctx.check_cancelled();
             rule.check_file(&ctx, &mut all);
         }
     }
@@ -1100,6 +1125,7 @@ pub fn run_rules(
     let mut post = Vec::new();
     for rule in rules {
         if !ignored.contains(rule.id()) {
+            ctx.check_cancelled();
             rule.check_suppressions(&ctx, &used, &mut post);
         }
     }
@@ -1561,6 +1587,7 @@ mod tests {
             description_compat: OnceLock::new(),
             roxygen_topics: OnceLock::new(),
             source_read_bindings: OnceLock::new(),
+            check_cancelled: &|| {},
         };
         let call = root
             .descendants()

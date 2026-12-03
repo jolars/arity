@@ -7,7 +7,7 @@ use crate::incremental::normalize_path;
 use crate::project::classes::{
     ClassId, ClassName, ClassOccurrence, ClassSourceSites, FunctionRef, GeneratorRef, OopId,
     OopKey, OopKind, OopSiteRole, OopSourceSite, OopSystem, OopTarget, ParentRef,
-    class_source_sites, locate_class_def_in, oop_sites,
+    class_source_sites, class_source_sites_for_name, locate_class_def_in, oop_sites,
 };
 
 mod implementation;
@@ -90,6 +90,7 @@ pub(in crate::lsp) fn name_locations(
     let range = value.text_range();
     let token_range = token.text_range();
     let path = normalize_path(context.path);
+    let name_offset = matches!(request, NameNavigation::Definition).then_some(token_range.start());
     with_live_model(
         root,
         Some(ReadContext {
@@ -98,13 +99,18 @@ pub(in crate::lsp) fn name_locations(
         }),
         |snapshot, model, _| {
             let live;
-            let (facts, sites) = match snapshot.tracked_class_source(&path, root, model) {
-                Some(tracked) => tracked,
-                None => {
-                    live = class_source_sites(model, root);
-                    (&live.0, &live.1)
-                }
-            };
+            let (facts, sites) =
+                match snapshot.tracked_class_source(&path, root, model, name_offset) {
+                    Some(tracked) => tracked,
+                    None => {
+                        live = if let Some(offset) = name_offset {
+                            class_source_sites_for_name(model, root, offset)?
+                        } else {
+                            class_source_sites(model, root)
+                        };
+                        (&live.0, &live.1)
+                    }
+                };
             let class = sites.classes.iter().find(|(site, _)| *site == range);
             let mut candidates = sites
                 .oop

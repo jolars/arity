@@ -324,6 +324,15 @@ pub fn apply_dispatch_contexts(
     root: &SyntaxNode,
     contexts: &DispatchContexts,
 ) -> Option<SemanticModel> {
+    apply_dispatch_contexts_with_sites(model, root, contexts, None)
+}
+
+pub(crate) fn apply_dispatch_contexts_with_sites(
+    model: &SemanticModel,
+    root: &SyntaxNode,
+    contexts: &DispatchContexts,
+    method_sites: Option<&[MethodImplementationSite]>,
+) -> Option<SemanticModel> {
     if contexts.methods.is_empty()
         && contexts.generics.is_empty()
         && contexts.registered_s3.is_empty()
@@ -338,10 +347,14 @@ pub fn apply_dispatch_contexts(
             .position(|scope| scope.range == range)
             .map(crate::semantic::ScopeId::from_index)
     };
-    let sites = if contexts.methods.is_empty() {
-        Vec::new()
-    } else {
-        method_implementation_sites(model, root)
+    let extracted;
+    let sites = match method_sites {
+        Some(sites) => sites,
+        None if contexts.methods.is_empty() => &[],
+        None => {
+            extracted = method_implementation_sites(model, root);
+            &extracted
+        }
     };
     let mut environments = Vec::new();
     let mut implementations = Vec::new();

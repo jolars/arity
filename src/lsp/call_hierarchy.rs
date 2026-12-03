@@ -447,7 +447,9 @@ pub(crate) fn prepare_call_hierarchy_via_db(
                 return Some(vec![item.item.clone()]);
             }
             let mut graph = Hierarchy::new(snapshot, encoding);
-            let tracked = snapshot.tracked_class_source(path, &root, model).is_some();
+            let tracked = snapshot
+                .tracked_class_source(path, &root, model, None)
+                .is_some();
             let mut items = linked
                 .iter()
                 .filter(|(id, body)| {
@@ -887,7 +889,7 @@ impl<'a> Hierarchy<'a> {
         }
         let (facts, _) = self
             .snapshot
-            .tracked_class_source(path, &root, model)
+            .tracked_class_source(path, &root, model, None)
             .expect("tracked tree and semantic model");
         let index = self
             .snapshot

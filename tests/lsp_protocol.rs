@@ -1039,6 +1039,44 @@ fn editing_description_prose_does_not_relint_other_documents() {
 }
 
 #[test]
+fn definition_immediately_after_an_edit_uses_the_new_call() {
+    let source = "first <- function() 1\nother <- function() 2\nfirst()\n";
+    let (_dir, _, uri) = package_fixture(COMPLETE_DESCRIPTION, source);
+    let mut h = Harness::start_push();
+    h.did_open(&uri, source, 1);
+    let _ = h.recv_publish_for(&uri, 1);
+
+    for (version, name, line) in [(2, "other", 1), (3, "first", 0)] {
+        h.did_change_raw(
+            &uri,
+            version,
+            json!([{
+                "range": {
+                    "start": {"line": 2, "character": 0},
+                    "end": {"line": 2, "character": 5}
+                },
+                "text": name
+            }]),
+        );
+        let id = h.request(
+            "textDocument/definition",
+            json!({
+                "textDocument": {"uri": uri},
+                "position": {"line": 2, "character": 1}
+            }),
+        );
+        let result = h.recv_response(&id).response_result.unwrap();
+        assert_eq!(result["uri"], uri);
+        assert_eq!(
+            result["range"]["start"],
+            json!({"line": line, "character": 0})
+        );
+    }
+
+    h.shutdown();
+}
+
+#[test]
 fn editing_a_custom_roxygen_registration_relints_sibling_documents() {
     let doc = "#' Title\n#' @aesthetics GeomPoint\nf <- function() NULL\n";
     let (dir, _, doc_uri) = package_fixture(COMPLETE_DESCRIPTION, doc);

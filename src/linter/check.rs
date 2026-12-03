@@ -33,7 +33,9 @@ use crate::rindex::provider::IndexedProvider;
 use crate::semantic::SymbolProvider;
 
 use super::diagnostic::{Diagnostic, Severity, ViolationData};
-use super::rules::{FileContext, ResolvedRules, default_symbol_provider, run_dcf_rules, run_rules};
+use super::rules::{
+    FileContext, ResolvedRules, default_symbol_provider, run_dcf_rules, run_rules_with_cancellation,
+};
 
 /// Synthetic rule id carried by findings that originate from the parser's error
 /// side channel rather than a lint rule. Shown as the `[code]` in CLI output and
@@ -526,7 +528,7 @@ fn excluded_package_sources(lint_files: &[PathBuf]) -> Vec<PathBuf> {
 /// tree and semantic model. Callers must have already confirmed the file parses
 /// without diagnostics.
 ///
-/// Suppression filtering happens inside [`run_rules`], not here — see its doc.
+/// The rule driver handles suppression filtering (see [`super::rules::run_rules`]).
 fn lint_parsed_file(
     db: &dyn IncrementalDb,
     file: SourceFile,
@@ -538,7 +540,20 @@ fn lint_parsed_file(
     let root_node = parsed_tree_root(db, file);
     let model = runtime_semantic_model(db, file);
     let cfg = control_flow(db, file);
-    let mut diagnostics = run_rules(rules, path, &root_node, model, cfg, provider, context);
+    // The rule walk holds borrowed query results but makes no tracked calls of
+    // its own. Check for a pending write to release the LSP snapshot promptly.
+    let mut diagnostics = run_rules_with_cancellation(
+        rules,
+        path,
+        &root_node,
+        model,
+        cfg,
+        provider,
+        context,
+        &|| {
+            db.unwind_if_revision_cancelled();
+        },
+    );
     for d in &mut diagnostics {
         d.path = path.to_path_buf();
     }
@@ -782,7 +797,7 @@ pub(crate) fn scope_members_at(root: &Path) -> Vec<PathBuf> {
 /// Read-phase of cross-file linting (`&db` only — no disk, no writes). Builds the
 /// per-file facts from cached models/trees, assembles the project scope, and
 /// lints the active file against it. Safe to run on a db clone; salsa aborts it
-/// with [`salsa::Cancelled`] (at the next tracked-query entry) if a write races.
+/// with [`salsa::Cancelled`] at a tracked query or rule checkpoint if a write races.
 pub fn analyze_prepared(
     analysis: &Analysis,
     prepared: &PreparedProject,
