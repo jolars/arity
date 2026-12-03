@@ -27,6 +27,8 @@
 #
 # Usage:
 #   ./scripts/bench.sh                     # all charts (formatter + linter)
+#   ./scripts/bench.sh --formatter         # formatter only
+#   ./scripts/bench.sh --linter            # linter only
 #   ./scripts/bench.sh --out PATH          # write the JSON artifact elsewhere
 #   ARITY_BENCH_NO_R=1 ./scripts/bench.sh
 #                                          # skip the R-backed tools (styler,
@@ -52,6 +54,8 @@ cd "$REPO_ROOT"
 ARITY="$REPO_ROOT/target/release/arity"
 JSON_OUT="benches/benchmark_results.json"
 HYPERFINE_MIN_RUNS=3
+RUN_FORMATTER=yes
+RUN_LINTER=yes
 
 # Repetition counts that build the two synthetic size tiers from the base block.
 SMALL_REPS=2
@@ -73,11 +77,19 @@ BENCH_CACHE="${ARITY_BENCH_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/arity-bench}"
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --formatter) RUN_LINTER=no; shift ;;
+        --linter) RUN_FORMATTER=no; shift ;;
         --out) JSON_OUT="$2"; shift 2 ;;
         -h|--help) sed -n '2,/^[^#]/{s/^# \{0,1\}//p;}' "$0"; exit 0 ;;
         *) echo "Unknown argument: $1" >&2; exit 2 ;;
     esac
 done
+
+if [ "$RUN_FORMATTER" = no ] && [ "$RUN_LINTER" = no ]; then
+    echo "Choose one of --formatter or --linter, or omit both to run both." >&2
+    exit 2
+fi
+command -v python3 >/dev/null 2>&1 || { echo "error: python3 is required" >&2; exit 1; }
 
 # Progress goes to stderr so the JSON artifact path is the only thing on stdout.
 log() { echo -e "$@" >&2; }
@@ -85,8 +97,8 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 # --- Tool detection ----------------------------------------------------------
 
-HAVE_AIR=$(have air && echo yes || echo no)
-HAVE_JARL=$(have jarl && echo yes || echo no)
+HAVE_AIR=$([ "$RUN_FORMATTER" = yes ] && have air && echo yes || echo no)
+HAVE_JARL=$([ "$RUN_LINTER" = yes ] && have jarl && echo yes || echo no)
 HAVE_HYPERFINE=$(have hyperfine && echo yes || echo no)
 HAVE_JQ=$(have jq && echo yes || echo no)
 
@@ -98,8 +110,10 @@ r_pkg_version() {
     Rscript -e "cat(as.character(packageVersion('$1')))" 2>/dev/null || true
 }
 
-STYLER_VER=$(r_pkg_version styler)
-LINTR_VER=$(r_pkg_version lintr)
+STYLER_VER=""
+LINTR_VER=""
+[ "$RUN_FORMATTER" = yes ] && STYLER_VER=$(r_pkg_version styler)
+[ "$RUN_LINTER" = yes ] && LINTR_VER=$(r_pkg_version lintr)
 HAVE_STYLER=$([ -n "$STYLER_VER" ] && echo yes || echo no)
 HAVE_LINTR=$([ -n "$LINTR_VER" ] && echo yes || echo no)
 
@@ -134,10 +148,14 @@ HOST_CPU=""
 
 log "Tools:"
 log "  arity: $ARITY_VER"
-if [ "$HAVE_AIR" = "yes" ]; then log "  air: $AIR_VER (formatter)"; else log "  air: (not on PATH -- skipped)"; fi
-if [ "$HAVE_JARL" = "yes" ]; then log "  jarl: $JARL_VER (linter)"; else log "  jarl: (not on PATH -- skipped)"; fi
-if [ "$HAVE_STYLER" = "yes" ]; then log "  styler: $STYLER_VER (formatter, R)"; else log "  styler: (unavailable -- skipped)"; fi
-if [ "$HAVE_LINTR" = "yes" ]; then log "  lintr: $LINTR_VER (linter, R)"; else log "  lintr: (unavailable -- skipped)"; fi
+if [ "$RUN_FORMATTER" = yes ]; then
+    if [ "$HAVE_AIR" = "yes" ]; then log "  air: $AIR_VER (formatter)"; else log "  air: (not on PATH -- skipped)"; fi
+    if [ "$HAVE_STYLER" = "yes" ]; then log "  styler: $STYLER_VER (formatter, R)"; else log "  styler: (unavailable -- skipped)"; fi
+fi
+if [ "$RUN_LINTER" = yes ]; then
+    if [ "$HAVE_JARL" = "yes" ]; then log "  jarl: $JARL_VER (linter)"; else log "  jarl: (not on PATH -- skipped)"; fi
+    if [ "$HAVE_LINTR" = "yes" ]; then log "  lintr: $LINTR_VER (linter, R)"; else log "  lintr: (unavailable -- skipped)"; fi
+fi
 log "  backend: $BACKEND"
 [ "$BACKEND" = "shell-loop" ] && log "  (hint: install hyperfine + jq for stddev/min/max stats)"
 log
@@ -367,27 +385,29 @@ declare -a LINT_TOOLS=("arity")
 
 # --- Run the charts ----------------------------------------------------------
 
-# Formatter, single files (stdin -> stdout): real package files, then the tiers.
-for i in "${!FILE_IDS[@]}"; do
-    bench_doc formatter-files format stdin "${FILE_IDS[$i]}" "${FILE_NAMES[$i]}" "${FILE_PATHS[$i]}" 20 "${FMT_FILE_TOOLS[@]}"
-done
-bench_doc formatter-files format stdin small small "$CORPUS_SMALL" 50 "${FMT_FILE_TOOLS[@]}"
-bench_doc formatter-files format stdin large large "$CORPUS_LARGE" 5  "${FMT_FILE_TOOLS[@]}"
+if [ "$RUN_FORMATTER" = yes ]; then
+    # Feed single files through stdin, and check projects in place.
+    for i in "${!FILE_IDS[@]}"; do
+        bench_doc formatter-files format stdin "${FILE_IDS[$i]}" "${FILE_NAMES[$i]}" "${FILE_PATHS[$i]}" 20 "${FMT_FILE_TOOLS[@]}"
+    done
+    bench_doc formatter-files format stdin small small "$CORPUS_SMALL" 50 "${FMT_FILE_TOOLS[@]}"
+    bench_doc formatter-files format stdin large large "$CORPUS_LARGE" 5 "${FMT_FILE_TOOLS[@]}"
+    for i in "${!PROJ_NAMES[@]}"; do
+        bench_doc formatter-projects format path "${PROJ_NAMES[$i]}" "${PROJ_NAMES[$i]}" "${PROJ_TARGETS[$i]}" 10 "${FMT_PROJ_TOOLS[@]}"
+    done
+fi
 
-# Linter, single files (path input; jarl has no stdin mode).
-for i in "${!FILE_IDS[@]}"; do
-    bench_doc linter-files lint path "${FILE_IDS[$i]}" "${FILE_NAMES[$i]}" "${FILE_PATHS[$i]}" 20 "${LINT_TOOLS[@]}"
-done
-bench_doc linter-files lint path small small "$CORPUS_SMALL" 50 "${LINT_TOOLS[@]}"
-bench_doc linter-files lint path large large "$CORPUS_LARGE" 5  "${LINT_TOOLS[@]}"
-
-# Projects (each package's R/ tree), if available.
-for i in "${!PROJ_NAMES[@]}"; do
-    bench_doc formatter-projects format path "${PROJ_NAMES[$i]}" "${PROJ_NAMES[$i]}" "${PROJ_TARGETS[$i]}" 10 "${FMT_PROJ_TOOLS[@]}"
-done
-for i in "${!PROJ_NAMES[@]}"; do
-    bench_doc linter-projects lint path "${PROJ_NAMES[$i]}" "${PROJ_NAMES[$i]}" "${PROJ_TARGETS[$i]}" 10 "${LINT_TOOLS[@]}"
-done
+if [ "$RUN_LINTER" = yes ]; then
+    # Use paths for all tools because Jarl has no stdin mode.
+    for i in "${!FILE_IDS[@]}"; do
+        bench_doc linter-files lint path "${FILE_IDS[$i]}" "${FILE_NAMES[$i]}" "${FILE_PATHS[$i]}" 20 "${LINT_TOOLS[@]}"
+    done
+    bench_doc linter-files lint path small small "$CORPUS_SMALL" 50 "${LINT_TOOLS[@]}"
+    bench_doc linter-files lint path large large "$CORPUS_LARGE" 5 "${LINT_TOOLS[@]}"
+    for i in "${!PROJ_NAMES[@]}"; do
+        bench_doc linter-projects lint path "${PROJ_NAMES[$i]}" "${PROJ_NAMES[$i]}" "${PROJ_TARGETS[$i]}" 10 "${LINT_TOOLS[@]}"
+    done
+fi
 
 [ "${#DOC_ID[@]}" -gt 0 ] || { echo "error: no documents benchmarked" >&2; exit 1; }
 
@@ -449,26 +469,8 @@ emit_chart() {
     printf '        }%s\n' "$trailing"
 }
 
-# Preserve the independently measured LSP session when refreshing CLI timings.
-# Python is needed only once an LSP artifact exists; the CLI-only fallback stays usable.
-LSP_JSON=""
-if [ -f "$JSON_OUT" ] && grep -q '"lsp"[[:space:]]*:' "$JSON_OUT"; then
-    if ! have python3; then
-        log "error: python3 is required to preserve existing LSP measurements"
-        exit 1
-    fi
-    LSP_JSON=$(python3 - "$JSON_OUT" <<'PY_LSP'
-import json
-import sys
-with open(sys.argv[1]) as source:
-    print(json.dumps(json.load(source)["lsp"]))
-PY_LSP
-    )
-fi
-mkdir -p "$(dirname "$JSON_OUT")"
 {
     printf '{\n'
-    printf '  "schema_version": 2,\n'
     printf '  "meta": {\n'
     printf '    "generated_at": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     printf '    "host": {"os": "%s", "arch": "%s", "cpu": "%s"},\n' \
@@ -486,36 +488,31 @@ mkdir -p "$(dirname "$JSON_OUT")"
 
     printf '  "sections": [\n'
 
-    # --- Formatter section ---
-    printf '    {\n      "id":"formatter",\n      "title":"Formatter",\n      "charts":[\n'
-    # The projects chart follows the files chart only when it has rows; pick the
-    # comma between them from what actually ran.
-    if chart_has_rows formatter-projects; then f_files_trail=","; else f_files_trail=""; fi
-    emit_chart formatter-files "Single files" \
-        "Mean formatting time by file, including process startup." \
-        "$f_files_trail"
-    emit_chart formatter-projects "Projects" \
-        "Mean time to check formatting in the R/ source trees of $PROJECT_LIST." \
-        ""
-    printf '      ]\n    },\n'
-
-    # --- Linter section ---
-    printf '    {\n      "id":"linter",\n      "title":"Linter",\n      "charts":[\n'
-    if chart_has_rows linter-projects; then l_files_trail=","; else l_files_trail=""; fi
-    emit_chart linter-files "Single files" \
-        "Mean linting time by file, including process startup." \
-        "$l_files_trail"
-    emit_chart linter-projects "Projects" \
-        "Mean time to lint the R/ source trees of $PROJECT_LIST." \
-        ""
-    printf '      ]\n    }\n'
-
-    printf '  ]'
-    if [ -n "$LSP_JSON" ]; then
-        printf ',\n  "lsp": %s' "$LSP_JSON"
+    if [ "$RUN_FORMATTER" = yes ]; then
+        printf '    {\n      "id":"formatter",\n      "title":"Formatter",\n      "charts":[\n'
+        files_trail=""
+        if chart_has_rows formatter-projects; then files_trail=","; fi
+        emit_chart formatter-files "Single files" \
+            "Mean formatting time by file, including process startup." "$files_trail"
+        emit_chart formatter-projects "Projects" \
+            "Mean time to check formatting in the R/ source trees of $PROJECT_LIST." ""
+        printf '      ]\n    }'
     fi
-    printf '\n}\n'
-} > "$JSON_OUT"
+    if [ "$RUN_LINTER" = yes ]; then
+        if [ "$RUN_FORMATTER" = yes ]; then printf ',\n'; fi
+        printf '    {\n      "id":"linter",\n      "title":"Linter",\n      "charts":[\n'
+        files_trail=""
+        if chart_has_rows linter-projects; then files_trail=","; fi
+        emit_chart linter-files "Single files" \
+            "Mean linting time by file, including process startup." "$files_trail"
+        emit_chart linter-projects "Projects" \
+            "Mean time to lint the R/ source trees of $PROJECT_LIST." ""
+        printf '      ]\n    }'
+    fi
+    printf '\n  ]\n}\n'
+} > "$TMP/results.json"
+
+python3 benches/artifact.py "$JSON_OUT" "$TMP/results.json"
 
 log ">> Wrote $JSON_OUT"
 echo "$JSON_OUT"

@@ -1,5 +1,12 @@
 ### Measurement setup
 
+- **arity**: `arity 0.31.0`
+- **languageserver**: `languageserver 0.3.20; R 4.6.1; lintr 3.4.0`
+- **ark**: `Ark 0.1.252; R version 4.6.1 (2026-06-24)`
+
+<details>
+<summary>Measurement details</summary>
+
 - **Generated**: 2026-11-25T07:18:37.996816+00:00
 - **Host**: Linux/x86_64, AMD Ryzen 9 7900 12-Core Processor
 - **Corpus**: tidyr v1.3.2 at `bfdfc359b90b5f1432eb9de21cd03d9c11893137`
@@ -7,11 +14,10 @@
 - **Workload**: 3 fresh processes per server, 1000 edits per process
 - **Warm requests**: 2 warmups and 20 measured rounds per target per process
 - **Settling**: 5 seconds below 5% of one CPU core, sampled every 0.15 seconds
-- **arity**: `arity 0.31.0`
-- **languageserver**: `languageserver 0.3.20; R 4.6.1; lintr 3.4.0`
-- **ark**: `Ark 0.1.252; R version 4.6.1 (2026-06-24)`
 
 Opened files: `R/pivot-wide.R`, `R/separate-wider.R`, `R/pivot-long.R`, `R/import-standalone-types-check.R`, `R/chop.R`.
+
+</details>
 
 ### Startup and workload
 

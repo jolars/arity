@@ -1,8 +1,0 @@
-- **arity**: `0.31.0`
-- **air**: `0.13.0`
-- **jarl**: `0.7.1`
-- **lintr**: `3.4.0`
-- **styler**: `1.11.0`
-- **backend**: hyperfine (min runs: 3)
-- **host**: linux/x86_64, AMD Ryzen 9 7900 12-Core Processor
-- **generated**: 2026-11-25T07:11:56Z

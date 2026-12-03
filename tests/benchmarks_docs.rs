@@ -2,7 +2,7 @@
 //! source of truth shared by the docs generator (`examples/docgen.rs`) that
 //! writes the documentation benchmark partials from `benches/benchmark_results.json`.
 
-use arity::bench_docs::render_partials;
+use arity::bench_docs::render_cli_partial;
 
 /// A representative v2 artifact: a formatter section (single-file tiers vs
 /// `air`/`styler`, plus a project) and a linter section (single files vs
@@ -77,55 +77,47 @@ const SAMPLE: &str = r#"{
 }"#;
 
 #[test]
-fn meta_lists_every_tool_with_arity_first() {
-    let (meta, _) = render_partials(Some(SAMPLE));
-
-    // arity comes first, followed by the other tools in alphabetical order.
-    let arity = meta.find("arity").expect("arity in meta");
-    let air = meta.find("air").expect("air in meta");
-    assert!(arity < air, "arity must lead the meta list:\n{meta}");
-
-    // Every tool version, the backend, host, and generation date are surfaced.
-    assert!(meta.contains("0.4.0"), "arity version missing:\n{meta}");
-    assert!(meta.contains("0.10.0"), "air version missing:\n{meta}");
-    assert!(meta.contains("1.11.0"), "styler version missing:\n{meta}");
-    assert!(meta.contains("0.5.0"), "jarl version missing:\n{meta}");
-    assert!(meta.contains("hyperfine"), "backend missing:\n{meta}");
-    assert!(meta.contains("Test CPU"), "host cpu missing:\n{meta}");
-    assert!(
-        meta.contains("2026-07-10T09:00:00Z"),
-        "date missing:\n{meta}"
-    );
+fn each_comparison_lists_its_tools_and_measurement_details() {
+    let formatter = render_cli_partial(Some(SAMPLE), "formatter");
+    let linter = render_cli_partial(Some(SAMPLE), "linter");
+    for (body, tool, version) in [(&formatter, "air", "0.10.0"), (&linter, "jarl", "0.5.0")] {
+        let (versions, setup) = body.split_once("<details>").expect("collapsed setup");
+        assert!(versions.starts_with("- **arity**: `0.4.0`"));
+        assert!(versions.contains(&format!("- **{tool}**: `{version}`")));
+        assert!(!versions.contains("hyperfine"));
+        let (setup, charts) = setup.split_once("</details>").expect("end of setup");
+        assert!(setup.contains("hyperfine"));
+        assert!(setup.contains("Test CPU"));
+        assert!(setup.contains("2026-07-10T09:00:00Z"));
+        assert!(charts.contains("### Single files"));
+    }
+    assert!(formatter.contains("1.11.0"));
+    assert!(!formatter.contains("jarl"));
+    assert!(!linter.contains("styler"));
+    assert!(formatter.contains("### Projects"));
+    assert_eq!(formatter.matches("bench-chart-block").count(), 2);
+    assert_eq!(linter.matches("bench-chart-block").count(), 1);
 }
 
 #[test]
-fn body_has_a_section_per_operation_and_a_chart_per_scope() {
-    let (_, body) = render_partials(Some(SAMPLE));
-
-    // Both operations nest their charts under the formatter and linter heading.
-    assert!(body.contains("### Formatter"), "formatter section missing");
-    assert!(body.contains("### Linter"), "linter section missing");
-    assert!(body.contains("#### Single files"), "files chart missing");
-    assert!(body.contains("#### Projects"), "projects chart missing");
-
-    // Three charts total (formatter x2 + linter x1) => three chart blocks.
-    assert_eq!(
-        body.matches("bench-chart-block").count(),
-        3,
-        "expected three chart blocks:\n{body}"
-    );
-
-    // Per-chart caption prose distinguishes the operations.
-    assert!(
-        body.contains("Formatting speed"),
-        "formatter caption missing"
-    );
-    assert!(body.contains("Linting speed"), "linter caption missing");
+fn comparison_uses_its_own_run_metadata() {
+    let mut sample: serde_json::Value = serde_json::from_str(SAMPLE).unwrap();
+    let mut formatter_meta = sample["meta"].clone();
+    formatter_meta["tools"]["arity"]["version"] = "0.6.0".into();
+    formatter_meta["host"]["cpu"] = "New CPU".into();
+    sample["sections"][0]["meta"] = formatter_meta;
+    let json = sample.to_string();
+    let formatter = render_cli_partial(Some(&json), "formatter");
+    let linter = render_cli_partial(Some(&json), "linter");
+    assert!(formatter.contains("`0.6.0`"));
+    assert!(formatter.contains("New CPU"));
+    assert!(linter.contains("`0.4.0`"));
+    assert!(linter.contains("Test CPU"));
 }
 
 #[test]
 fn charts_carry_data_and_fallback_tables() {
-    let (_, body) = render_partials(Some(SAMPLE));
+    let body = render_cli_partial(Some(SAMPLE), "formatter");
 
     assert!(
         body.contains("class=\"bench-data\""),
@@ -147,31 +139,15 @@ fn charts_carry_data_and_fallback_tables() {
     assert!(body.contains("<td>250.0000</td>"));
     assert!(!body.contains("\"ratio\""));
     assert!(!body.contains("<th>Relative</th>"));
-
-    // jarl appears as the linter comparison tool.
-    assert!(
-        body.contains("jarl"),
-        "jarl missing from linter chart:\n{body}"
-    );
 }
 
 #[test]
 fn missing_or_bad_json_degrades_to_a_note() {
-    let (meta_none, body_none) = render_partials(None);
-    assert!(
-        meta_none.contains("unavailable"),
-        "expected note: {meta_none}"
-    );
-    assert!(
-        body_none.contains("unavailable"),
-        "expected note: {body_none}"
-    );
-
-    let (meta_bad, _) = render_partials(Some("{ not json"));
-    assert!(
-        meta_bad.contains("unavailable"),
-        "bad json should degrade: {meta_bad}"
-    );
+    for input in [None, Some("{ not json")] {
+        for section in ["formatter", "linter"] {
+            assert!(render_cli_partial(input, section).contains("unavailable"));
+        }
+    }
 }
 
 #[test]
@@ -216,6 +192,12 @@ fn lsp_partial_uses_its_own_metadata_and_exposes_work_counts() {
     }});
     let body = render_lsp_partial(Some(&artifact.to_string()));
     assert!(body.contains("LSP CPU"));
+    let (versions, setup) = body.split_once("<details>").expect("collapsed setup");
+    assert!(versions.contains("another-server"));
+    assert!(!versions.contains("LSP CPU"));
+    let (setup, charts) = setup.split_once("</details>").expect("end of setup");
+    assert!(setup.contains("R/file.R"));
+    assert!(charts.contains("### Startup and workload"));
     assert!(body.contains("2026-09-20"));
     assert!(body.contains("R/file.R"));
     assert!(body.contains("p95: 4.000 ms; samples: 60; empty: 3"));
@@ -251,11 +233,13 @@ fn missing_lsp_measurements_do_not_reuse_cli_numbers() {
 fn committed_benchmark_partials_match_the_artifact() {
     use arity::bench_docs::render_lsp_partial;
     let json = include_str!("../benches/benchmark_results.json");
-    let (meta, results) = render_partials(Some(json));
-    assert_eq!(meta, include_str!("../docs/src/guide/benchmarks_meta.md"));
     assert_eq!(
-        results,
-        include_str!("../docs/src/guide/benchmarks_results.md")
+        render_cli_partial(Some(json), "formatter"),
+        include_str!("../docs/src/guide/benchmarks_formatter.md")
+    );
+    assert_eq!(
+        render_cli_partial(Some(json), "linter"),
+        include_str!("../docs/src/guide/benchmarks_linter.md")
     );
     assert_eq!(
         render_lsp_partial(Some(json)),

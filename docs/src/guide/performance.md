@@ -5,37 +5,41 @@ other R tools. The tools differ in formatting style, lint coverage, and editor
 features. The timing charts show milliseconds on a logarithmic scale. Lower
 values mean shorter waits.
 
-## Formatter and linter
+<a id="formatter-and-linter"></a>
 
-<a id="corpus"></a>
+## Formatter
 
-We compare the formatter with [Air] and [styler] and the linter with [Jarl] and
-[lintr]. The single-file benchmarks use the largest R source file from each of
-[tidyr] and [MASS], plus two synthetic files. The project benchmarks cover each
-package's `R/` directory. Formatters use check mode for projects, and styler
-appears only in the single-file comparison.
+How long does it take to format an R file or check a whole package? We compare
+Arity with [Air] and [styler] on two synthetic files and the largest R source
+file from each of [tidyr] and [MASS]. For the project benchmark, Arity and Air
+check the source files in each package's `R/` directory. The charts show mean
+wall-clock times, including startup, which can account for much of styler's time
+on small files.
 
-The charts show mean wall-clock times, including process startup. R startup can
-account for much of the time styler and lintr spend on small files.
+<a id="corpus"></a> <a id="setup"></a> <a id="results"></a>
 
-<a id="setup"></a>
+<!--@include: ./benchmarks_formatter.md -->
 
-<!--@include: ./benchmarks_meta.md -->
+## Linter
 
-<a id="results"></a>
+We run Arity, [Jarl], and [lintr] on the same files and package directories as
+in the formatter benchmarks. The charts show the mean time to run the checks,
+including startup. This matters particularly for lintr on small files, where
+starting R can take up much of the run.
 
-<!--@include: ./benchmarks_results.md -->
+<!--@include: ./benchmarks_linter.md -->
 
 ## Language server
 
+Opening a project and jumping to a definition put different demands on a
+language server. We open the same five files in tidyr with Arity,
+[languageserver], and [Ark] and measure how long each server takes to start,
+become ready, respond to editor requests, and find the correct definition after
+an edit. The charts show medians. The request tooltips and tables give the 95th
+percentile (p95) and result counts.
+
 <a id="language-server-latency-and-memory"></a>
 <a id="what-the-session-measures"></a>
-
-We compare Arity with [languageserver] and [Ark] by opening the same five files
-in tidyr. The benchmarks measure startup, readiness after opening files, editor
-request latency, and the time to get a correct definition after an edit. The
-charts show medians, with the 95th percentile (p95) and result counts in the
-request tooltips and tables.
 
 The memory chart includes each server and its child processes. **RSS** counts
 shared pages in every process that uses them. **PSS** divides those pages among
@@ -43,11 +47,11 @@ the processes and appears in the tooltips and tables.
 
 <!--@include: ./benchmarks_lsp.md -->
 
-## Reproducibility
+<a id="reproducibility"></a> <a id="how-it-is-measured"></a>
+<a id="run-the-comparison"></a>
 
-<a id="how-it-is-measured"></a> <a id="run-the-comparison"></a>
-
-See the [benchmark README] for prerequisites, commands, and measurement details.
+The [benchmark README] lists the prerequisites, commands, and measurement
+details.
 
 [air]: https://github.com/posit-dev/air
 [ark]: https://github.com/posit-dev/ark

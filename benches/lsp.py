@@ -39,6 +39,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from artifact import update_artifact
 from lsp_servers import ArkServer, StdioServer, ark_dependencies, r_runtime
 
 CLK_TCK = os.sysconf("SC_CLK_TCK")
@@ -1177,16 +1178,10 @@ def corpus_checkout(cache):
 
 
 def write_artifact(output, payload):
-    # CLI and LSP measurements share one artifact but can be refreshed separately.
-    artifact = (
-        json.loads(output.read_text()) if output.exists() else {"schema_version": 2}
-    )
-    artifact["lsp"] = payload
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(mode="w", dir=output.parent, delete=False) as tmp:
-        json.dump(artifact, tmp, indent=2)
-        tmp.write("\n")
-    Path(tmp.name).replace(output)
+    def update(artifact):
+        artifact["lsp"] = payload
+
+    update_artifact(output, update)
 
 
 def select_requests(uris, target, selected):

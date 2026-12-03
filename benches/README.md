@@ -1,31 +1,32 @@
 # Performance benchmarks
 
 The [performance guide](https://arity.cc/guide/performance.html) shows results
-from `benchmark_results.json`. To refresh both comparisons and regenerate the
-charts, run `task bench` from the repository root. To refresh them separately,
-run `task bench-cli` or `task bench-lsp`, followed by `task docs-gen`. Each
-suite preserves the other's measurements in the shared artifact. The site build
-reads the artifact, and benchmarks are opt-in.
+from `benchmark_results.json`. Run `task bench` from the repository root to
+refresh all three comparisons and regenerate the charts. To refresh one
+comparison, run `task bench-formatter`, `task bench-linter`, or
+`task bench-lsp`, followed by `task docs-gen`. Each command updates its own
+results and measurement details in the shared artifact.
 
 See [performance measurements](PERFORMANCE.md) for profiling, microbenchmarks,
 and comparisons between Arity builds.
 
 ## Formatter and linter
 
-`task bench-cli` builds Arity in release mode and measures wall-clock time with
-[hyperfine] and `jq`. If either is missing, the runner uses a shell loop that
-reports the mean only. It skips unavailable comparison tools. Install Air and
-Jarl on `PATH` and styler and lintr in the library used by `Rscript` to run the
-full comparison. The runner needs Python 3 to preserve existing LSP results.
+`task bench-cli` runs both comparisons. The runner builds Arity in release mode
+and measures wall-clock time with [hyperfine] and `jq`. If either is missing,
+the runner uses a shell loop that reports the mean only. It skips unavailable
+comparison tools. Install Air and Jarl on `PATH` and styler and lintr in the
+library used by `Rscript` to run the full comparison. The runner uses Python 3
+to update the shared artifact.
 
 ```sh
 task bench-cli
-ARITY_BENCH_NO_R=1 task bench-cli
-ARITY_BENCH_PROJECT=/path/to/pkg task bench-cli
+ARITY_BENCH_NO_R=1 task bench-formatter
+ARITY_BENCH_PROJECT=/path/to/pkg task bench-linter
 ```
 
 `ARITY_BENCH_NO_R=1` skips styler and lintr. To save a trial run separately, use
-`./scripts/bench.sh --out target/bench-cli-trial.json`.
+`task bench-formatter -- --out target/bench-formatter-trial.json`.
 
 ### Corpus
 

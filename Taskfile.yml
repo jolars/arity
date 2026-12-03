@@ -187,7 +187,17 @@ tasks:
   bench-cli:
     desc: Benchmark formatter (vs air/styler) and linter (vs jarl/lintr) speed on files + real projects
     cmds:
-      - ./scripts/bench.sh
+      - ./scripts/bench.sh {{.CLI_ARGS}}
+
+  bench-formatter:
+    desc: Benchmark formatter speed against Air and styler
+    cmds:
+      - ./scripts/bench.sh --formatter {{.CLI_ARGS}}
+
+  bench-linter:
+    desc: Benchmark linter speed against Jarl and lintr
+    cmds:
+      - ./scripts/bench.sh --linter {{.CLI_ARGS}}
 
   bench-lsp:
     desc: Compare Arity, languageserver, and optional Ark latency and memory on Linux

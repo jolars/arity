@@ -108,6 +108,15 @@ pub fn render_lsp_partial(json: Option<&str>) -> String {
 
 fn render(b: &Measurements) -> String {
     let mut out = String::from("### Measurement setup\n\n");
+    for server in &b.servers {
+        let _ = writeln!(
+            out,
+            "- **{}**: `{}`",
+            esc(&server.key),
+            esc(&server.version)
+        );
+    }
+    out.push_str("\n<details>\n<summary>Measurement details</summary>\n\n");
     let meta = &b.meta;
     let _ = writeln!(out, "- **Generated**: {}", esc(&meta.generated_at));
     let _ = writeln!(
@@ -144,14 +153,6 @@ fn render(b: &Measurements) -> String {
         "- **Settling**: {} seconds below 5% of one CPU core, sampled every {} seconds",
         meta.quiet_seconds, meta.sample_interval_seconds
     );
-    for server in &b.servers {
-        let _ = writeln!(
-            out,
-            "- **{}**: `{}`",
-            esc(&server.key),
-            esc(&server.version)
-        );
-    }
     out.push_str("\nOpened files: ");
     out.push_str(
         &b.session
@@ -161,7 +162,7 @@ fn render(b: &Measurements) -> String {
             .collect::<Vec<_>>()
             .join(", "),
     );
-    out.push_str(".\n\n");
+    out.push_str(".\n\n</details>\n\n");
 
     if b.servers.is_empty() {
         out.push_str("_No language-server measurements recorded._\n");

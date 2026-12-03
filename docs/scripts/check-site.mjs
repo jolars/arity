@@ -125,7 +125,7 @@ for (const path of pages.keys())
     );
 assert.doesNotMatch(
   sitemap,
-  /benchmarks_results|benchmarks_meta|benchmarks_lsp|version\.html|404\.html/,
+  /benchmarks_linter|benchmarks_formatter|benchmarks_lsp|version\.html|404\.html/,
 );
 assert.ok(readFileSync(join(distRoot, "404.html"), "utf8").includes("404"));
 assert.equal(failures.length, 0, failures.join("\n"));

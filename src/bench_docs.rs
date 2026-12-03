@@ -1,19 +1,7 @@
 //! Rendering the documentation benchmark page from the committed benchmark artifact.
 //!
-//! [`render_partials`] is the single source of truth shared by the docs
-//! generator (`examples/docgen.rs`, which writes the generated partials into
-//! the documentation source tree) and its test (`tests/benchmarks_docs.rs`). It reads
-//! the machine-readable `benches/benchmark_results.json` produced by
-//! `scripts/bench.sh` and renders two Markdown partials:
-//!
-//! - a **meta** bullet list (tool versions, timing backend, host, run date);
-//! - a **body**: one `###` section per benchmarked operation (formatter,
-//!   linter), each holding one `####` chart per scope (single files, projects).
-//!   Every chart is an interactive Vega-Lite dot plot (driven by
-//!   `docs/.vitepress/theme/bench-charts.mjs`) plus a collapsed HTML fallback table. The
-//!   page includes it under the formatter and linter heading.
-//!
-//! The renderer derives the tools and their order from the benchmark artifact.
+//! The docs generator uses the committed benchmark artifact to render tool
+//! versions, measurement details, and charts for each benchmark section.
 
 mod lsp;
 
@@ -28,9 +16,7 @@ use serde::{Deserialize, Serialize};
 /// the schema.
 #[derive(Deserialize)]
 struct Benchmarks {
-    meta: Meta,
-    /// One section per benchmarked operation (formatter, linter), in the order
-    /// they should appear on the page.
+    meta: Option<Meta>,
     sections: Vec<Section>,
 }
 
@@ -61,7 +47,8 @@ struct Tool {
 /// scope.
 #[derive(Deserialize)]
 struct Section {
-    title: String,
+    id: String,
+    meta: Option<Meta>,
     charts: Vec<Chart>,
 }
 
@@ -107,35 +94,33 @@ struct ChartPoint {
     max_ms: Option<f64>,
 }
 
-/// Render the two benchmark partials `(meta, body)` from the artifact JSON.
-///
-/// `json` is the contents of `benches/benchmark_results.json`, or `None` when
-/// the artifact is missing. On a missing or unparseable artifact both partials
-/// degrade to an "unavailable" note, so `task docs-build` never breaks on a fresh
-/// checkout that has not run `task bench` yet.
-pub fn render_partials(json: Option<&str>) -> (String, String) {
-    match json.and_then(|s| serde_json::from_str::<Benchmarks>(s).ok()) {
-        Some(b) => (render_meta(&b.meta), render_body(&b)),
-        None => {
-            let note = "_Benchmark data unavailable \
-                        (`benches/benchmark_results.json` missing or unreadable; \
-                        run `task bench`)._\n"
-                .to_string();
-            (note.clone(), note)
+/// Render the formatter or linter partial from the benchmark artifact.
+pub fn render_cli_partial(json: Option<&str>, section_id: &str) -> String {
+    let Some(b) = json.and_then(|s| serde_json::from_str::<Benchmarks>(s).ok()) else {
+        return "_Benchmark data unavailable; run `task bench`._\n".to_string();
+    };
+    let Some(section) = b.sections.iter().find(|section| section.id == section_id) else {
+        return "_No benchmark results recorded._\n".to_string();
+    };
+
+    let Some(meta) = section.meta.as_ref().or(b.meta.as_ref()) else {
+        return "_Benchmark metadata unavailable._\n".to_string();
+    };
+    let mut out = String::new();
+    let mut names: Vec<_> = section
+        .charts
+        .iter()
+        .flat_map(|chart| &chart.results)
+        .map(|result| &result.tool)
+        .collect();
+    names.sort_by_key(|name| (name.as_str() != "arity", *name));
+    names.dedup();
+    for name in names {
+        if let Some(tool) = meta.tools.get(name) {
+            let _ = writeln!(out, "- **{name}**: `{}`", tool.version);
         }
     }
-}
-
-/// A Markdown bullet list of tool versions, timing backend, host, and run date.
-fn render_meta(meta: &Meta) -> String {
-    let mut out = String::new();
-    // Order arity-first, then alphabetically.
-    let mut names: Vec<&String> = meta.tools.keys().collect();
-    names.sort_by_key(|n| (*n != "arity", *n));
-    for name in names {
-        let version = &meta.tools[name].version;
-        let _ = writeln!(out, "- **{name}**: `{version}`");
-    }
+    out.push_str("\n<details>\n<summary>Measurement details</summary>\n\n");
     let _ = writeln!(
         out,
         "- **backend**: {} (min runs: {})",
@@ -147,31 +132,19 @@ fn render_meta(meta: &Meta) -> String {
         meta.host.os, meta.host.arch, meta.host.cpu
     );
     let _ = writeln!(out, "- **generated**: {}", meta.generated_at);
-    out
-}
+    out.push_str("\n</details>\n");
 
-/// The page body: one `###` section per operation, each with one `####` chart
-/// per scope. Sections and charts without results are skipped.
-fn render_body(b: &Benchmarks) -> String {
-    let mut out = String::new();
-    for section in &b.sections {
-        let charts: Vec<&Chart> = section
-            .charts
-            .iter()
-            .filter(|c| !c.results.is_empty())
-            .collect();
-        if charts.is_empty() {
-            continue;
-        }
-        let _ = writeln!(out, "### {}\n", section.title);
-        for chart in charts {
-            let _ = writeln!(out, "#### {}\n", chart.title);
-            out.push_str(&render_chart(chart));
-            out.push('\n');
-        }
+    let mut charts = section
+        .charts
+        .iter()
+        .filter(|chart| !chart.results.is_empty())
+        .peekable();
+    if charts.peek().is_none() {
+        out.push_str("\n_No benchmark results recorded._\n");
     }
-    if out.is_empty() {
-        out.push_str("_No benchmark results recorded._\n");
+    for chart in charts {
+        let _ = writeln!(out, "\n### {}\n", chart.title);
+        out.push_str(&render_chart(chart));
     }
     out
 }

@@ -780,6 +780,47 @@ class OutputTests(unittest.TestCase):
                 require_result=True,
             )
 
+    def test_cli_artifact_update_preserves_other_benchmark_runs(self):
+        from artifact import write_cli
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "results.json"
+            formatter = {"id": "formatter", "charts": ["old formatter"]}
+            linter = {"id": "linter", "charts": ["old linter"]}
+            path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 2,
+                        "meta": {"host": "old"},
+                        "sections": [formatter, linter],
+                        "lsp": {"servers": ["server"]},
+                    }
+                )
+            )
+            for section, host in [
+                (formatter, "formatter host"),
+                (linter, "linter host"),
+            ]:
+                write_cli(path, {"meta": {"host": host}, "sections": [section]})
+                artifact = json.loads(path.read_text())
+                self.assertEqual(artifact["lsp"], {"servers": ["server"]})
+                self.assertEqual(
+                    artifact["sections"][0],
+                    {
+                        **formatter,
+                        "meta": {"host": "formatter host"},
+                    },
+                )
+                self.assertEqual(
+                    artifact["sections"][1],
+                    {
+                        **linter,
+                        "meta": {
+                            "host": "old" if section == formatter else "linter host"
+                        },
+                    },
+                )
+
     def test_artifact_update_preserves_cli_measurements(self):
         harness = load_harness()
         with tempfile.TemporaryDirectory() as directory:
