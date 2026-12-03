@@ -51,13 +51,17 @@ function spec(payload) {
   const memory = lsp && payload.kind === "bar";
   const field = lsp ? "value" : "mean_ms";
   const rows = lsp ? payload.points : payload;
-  const points = memory ? rows : rows.filter((point) => point[field] > 0);
+  const points = rows.filter(
+    (point) =>
+      Number.isFinite(point[field]) &&
+      (memory ? point[field] >= 0 : point[field] > 0),
+  );
   const dark = document.documentElement.classList.contains("dark");
   const fg = dark ? "#c8c9db" : "#333333";
   const axisGray = dark ? "#40434d" : "#aaaaaa";
   const gridGray = dark ? "#535764" : "#eeeeee";
   const tools = orderedUnique(points, "tool");
-  const documents = orderedUnique(points, "document");
+  const documents = orderedUnique(rows, "document");
   const valueTitle = lsp ? payload.value_title : "Mean time (ms)";
 
   const chart = {
@@ -91,7 +95,7 @@ function spec(payload) {
           field: "document",
           type: "nominal",
           title: "Stage",
-          sort: documents,
+          scale: { domain: documents },
         },
         yOffset: { field: "tool", type: "nominal", sort: tools },
         x: {
@@ -125,7 +129,7 @@ function spec(payload) {
         field: "document",
         type: "nominal",
         title: inputTitle,
-        sort: documents,
+        scale: { domain: documents },
         axis: { grid: true },
       },
       x: {
