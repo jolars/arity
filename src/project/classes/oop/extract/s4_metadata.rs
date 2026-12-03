@@ -4,9 +4,10 @@ impl Projection<'_> {
     pub(super) fn s4_call_sites(
         &mut self,
         callable_frames: &HashMap<TextRange, usize>,
+        calls: &[FactoryCall],
     ) -> Vec<S4CallSite> {
         let mut sites = Vec::new();
-        for (call, callee, name) in factories(self.model, self.root) {
+        for (call, callee, name) in calls.iter().cloned() {
             let (kind, formals) = match name.as_str() {
                 "standardGeneric" if accepts(&callee, "base") => {
                     (S4CallKind::StandardGeneric, &["f", "fdef"][..])

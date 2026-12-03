@@ -513,6 +513,7 @@ pub(in super::super) fn project(
     root: &SyntaxNode,
     owners: &HashMap<TextRange, ClassOwner>,
     classes: &Extracted,
+    calls: &[FactoryCall],
 ) -> (S4Facts, Vec<(TextRange, OopEvent)>) {
     let mut result = S4Facts::default();
     let mut events = Vec::new();
@@ -556,11 +557,11 @@ pub(in super::super) fn project(
             });
         }
     }
-    for (call, factory, name) in factories(model, root) {
-        let Some((formals, from_argument, to_argument)) = relation_formals(&name) else {
+    for (call, factory, name) in calls {
+        let Some((formals, from_argument, to_argument)) = relation_formals(name) else {
             continue;
         };
-        let args = matched_args(&call, formals);
+        let args = matched_args(call, formals);
         let mut uncertainty = BTreeSet::new();
         if args.is_none() {
             uncertainty.insert(OopUncertainty::InvalidArguments);
@@ -633,7 +634,7 @@ pub(in super::super) fn project(
                 kind: S4RelationKind::Is,
                 simple,
                 do_complete: flag(argument(&args, "doComplete"), true),
-                factory,
+                factory: factory.clone(),
                 conditional,
                 coerce,
                 replace,
@@ -647,7 +648,7 @@ pub(in super::super) fn project(
                 owner,
                 from,
                 to,
-                factory,
+                factory: factory.clone(),
                 coerce: non_null(definition.clone()),
                 replace: non_null(argument(&args, "replace")),
                 uncertainty,

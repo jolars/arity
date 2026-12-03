@@ -162,15 +162,14 @@ const HELPERS: &[&str] = &[
     "registerS3method",
 ];
 
-pub(super) fn project(model: &SemanticModel, root: &SyntaxNode) -> S3Facts {
-    let calls = factories(model, root);
+pub(super) fn project(model: &SemanticModel, root: &SyntaxNode, calls: &[FactoryCall]) -> S3Facts {
     let has_class_helpers = calls.iter().any(|(_, _, name)| class_helper(name));
     let helpers = calls
-        .into_iter()
+        .iter()
         .filter(|(_, _, name)| {
             HELPERS.contains(&name.as_str()) || matches!(name.as_str(), "UseMethod" | "NextMethod")
         })
-        .map(|(_, reference, _)| reference)
+        .map(|(_, reference, _)| reference.clone())
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();

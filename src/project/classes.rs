@@ -624,14 +624,16 @@ fn class_occurrence(
 }
 
 fn extract(model: &SemanticModel, root: &SyntaxNode, include_sites: bool) -> Extracted {
-    let calls: Vec<_> = factories(model, root)
-        .into_iter()
+    // Every object system projects the same callee provenance from this tree.
+    let factory_calls = factories(model, root);
+    let calls: Vec<_> = factory_calls
+        .iter()
         .flat_map(|(call, factory, name)| {
-            let Some(system) = ClassSystem::from_callee(&name) else {
+            let Some(system) = ClassSystem::from_callee(name) else {
                 return Vec::new();
             };
             let count = if system == ClassSystem::S4 {
-                s4::declaration_count(model, root, &call, &name)
+                s4::declaration_count(model, root, call, name)
             } else {
                 1
             };
@@ -640,7 +642,7 @@ fn extract(model: &SemanticModel, root: &SyntaxNode, include_sites: bool) -> Ext
                 .collect::<Vec<_>>()
         })
         .collect();
-    let oop_roots = oop::declaration_roots(model, root);
+    let oop_roots = oop::declaration_roots(root, &factory_calls);
     let mut owners: HashMap<TextRange, ClassOwner> = HashMap::new();
     let mut owner_counts = BTreeMap::new();
     for node in root
@@ -1072,15 +1074,23 @@ fn extract(model: &SemanticModel, root: &SyntaxNode, include_sites: bool) -> Ext
         .facts
         .generators
         .sort_by(|a, b| (&a.owner, &a.name, &a.target).cmp(&(&b.owner, &b.name, &b.target)));
-    let (s4, s4_events) = s4::project(model, root, &owners, &result);
+    let (s4, s4_events) = s4::project(model, root, &owners, &result, &factory_calls);
     result.facts.s4 = s4;
-    let projection = oop::project(model, root, &owners, &result, include_sites, s4_events);
+    let projection = oop::project(
+        model,
+        root,
+        &owners,
+        &result,
+        include_sites,
+        s4_events,
+        &factory_calls,
+    );
     result.method_implementations = projection.implementations;
     result.facts.oop = projection.facts;
     result.oop_event_ranges = projection.event_ranges;
     result.callable_frames = projection.callable_frames;
     result.s4_calls = projection.s4_calls;
-    result.facts.s3 = s3::project(model, root);
+    result.facts.s3 = s3::project(model, root, &factory_calls);
     let loads = s4_dispatch::package_load_sites(root, model, include_sites);
     result.facts.s4.namespace_loads = loads
         .iter()
@@ -1179,7 +1189,7 @@ fn assigned_binding(model: &SemanticModel, value: &SyntaxNode) -> Option<SyntaxT
 fn stable_value(model: &SemanticModel, root: &SyntaxNode, id: BindingId) -> Option<SyntaxElement> {
     let binding = model.binding(id);
     if binding.kind != BindingKind::Local
-        || model.variable_cohort(id).len() != 1
+        || model.variable_cohort_ids(id).len() != 1
         || model.bindings().iter().any(|other| {
             other.kind == BindingKind::Implicit
                 && unbacktick(&other.name) == unbacktick(&binding.name)
@@ -1335,7 +1345,7 @@ fn named_function_ref(
             return function_ref(model, root, &target, visiting);
         }
         let mut candidates = BTreeSet::new();
-        for candidate in model.variable_cohort(id) {
+        for &candidate in model.variable_cohort_ids(id) {
             let Some(target) = binding_assignment(root, model.binding(candidate).def_range)
                 .and_then(|assignment| assignment.value_element())
             else {

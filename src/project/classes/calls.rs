@@ -98,10 +98,9 @@ pub(super) fn call_function_ref(
     named_function_ref(model, root, token, &name, &mut BTreeSet::new())
 }
 
-pub(super) fn factories(
-    model: &SemanticModel,
-    root: &SyntaxNode,
-) -> Vec<(CallExpr, FunctionRef, String)> {
+pub(super) type FactoryCall = (CallExpr, FunctionRef, String);
+
+pub(super) fn factories(model: &SemanticModel, root: &SyntaxNode) -> Vec<FactoryCall> {
     root.descendants()
         .filter_map(CallExpr::cast)
         .flat_map(|call| {
@@ -124,8 +123,17 @@ pub(crate) fn class_lookups(
     root: &SyntaxNode,
     body_local: bool,
 ) -> Vec<FunctionRef> {
-    factories(model, root)
-        .into_iter()
+    class_lookups_in(model, root, &factories(model, root), body_local)
+}
+
+pub(super) fn class_lookups_in(
+    model: &SemanticModel,
+    root: &SyntaxNode,
+    calls: &[FactoryCall],
+    body_local: bool,
+) -> Vec<FunctionRef> {
+    calls
+        .iter()
         .filter(|(call, _, name)| {
             let selection_helper = matches!(name.as_str(), "signature" | "c" | "character")
                 && call
@@ -183,7 +191,7 @@ pub(crate) fn class_lookups(
                     .any(|node| node.kind() == SyntaxKind::FUNCTION_EXPR)
                     == body_local
         })
-        .map(|(_, reference, _)| reference)
+        .map(|(_, reference, _)| reference.clone())
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect()

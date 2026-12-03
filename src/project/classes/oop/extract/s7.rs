@@ -369,8 +369,8 @@ impl Projection<'_> {
         })
     }
 
-    pub(super) fn s7_hooks(&mut self) {
-        for (call, reference, name) in factories(self.model, self.root) {
+    pub(super) fn s7_hooks(&mut self, calls: &[FactoryCall]) {
+        for (call, reference, name) in calls.iter().cloned() {
             let (kind, required_frame) = match name.as_str() {
                 "methods_register" | "S7_on_load" => (S7HookKind::Load, Some(".onLoad")),
                 "S7_on_unload" => (S7HookKind::Unload, Some(".onUnload")),
@@ -463,8 +463,8 @@ impl Projection<'_> {
         );
     }
 
-    pub(super) fn s7_s4_registrations(&mut self) {
-        for (call, reference, name) in factories(self.model, self.root) {
+    pub(super) fn s7_s4_registrations(&mut self, calls: &[FactoryCall]) {
+        for (call, reference, name) in calls.iter().cloned() {
             if !accepts(&reference, "S7") || name != "S4_register" {
                 continue;
             }

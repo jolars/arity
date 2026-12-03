@@ -359,11 +359,11 @@ fn uncertainty(node: &SyntaxNode, reference: &FunctionRef) -> BTreeSet<OopUncert
 /// Declaration roots also determine lexical owners. Ordinary closures that do
 /// not contain declarations cannot renumber the shared owner keys.
 pub(in crate::project::classes) fn declaration_roots(
-    model: &SemanticModel,
     root: &SyntaxNode,
+    calls: &[FactoryCall],
 ) -> Vec<SyntaxNode> {
-    factories(model, root)
-        .into_iter()
+    calls
+        .iter()
         .filter_map(|(call, reference, name)| {
             let package = match name.as_str() {
                 "setGeneric" | "setMethod" | "setReplaceMethod" | "removeMethod" | "setIs"
@@ -372,7 +372,7 @@ pub(in crate::project::classes) fn declaration_roots(
                 "registerS3method" | ".S3method" | "UseMethod" => "base",
                 _ => return None,
             };
-            if !accepts(&reference, package) {
+            if !accepts(reference, package) {
                 return None;
             }
             if name == "UseMethod" {
@@ -470,24 +470,25 @@ pub(in crate::project::classes) fn project(
     classes: &Extracted,
     include_sites: bool,
     s4_events: Vec<(TextRange, OopEvent)>,
+    calls: &[FactoryCall],
 ) -> OopProjection {
     let mut projection = projection_for(model, root, owners, classes, include_sites, s4_events);
     projection.members();
     projection.mutations();
     let callable_frames = projection.execution_events();
-    projection.generics();
+    projection.generics(calls);
     projection.generic_bindings();
-    projection.registered_methods();
-    projection.s7_hooks();
-    projection.s7_s4_registrations();
+    projection.registered_methods(calls);
+    projection.s7_hooks(calls);
+    projection.s7_s4_registrations(calls);
     projection.s3_methods();
-    projection.facts.class_lookups = class_lookups(model, root, false);
+    projection.facts.class_lookups = class_lookups_in(model, root, calls, false);
     projection.events.sort_by_key(|(range, _)| range.end());
     if include_sites {
-        projection.use_sites();
+        projection.use_sites(calls);
     }
     let s4_calls = if include_sites {
-        projection.s4_call_sites(&callable_frames)
+        projection.s4_call_sites(&callable_frames, calls)
     } else {
         Vec::new()
     };
@@ -964,8 +965,8 @@ impl Projection<'_> {
         key
     }
 
-    fn generics(&mut self) {
-        for (call, reference, name) in factories(self.model, self.root) {
+    fn generics(&mut self, calls: &[FactoryCall]) {
+        for (call, reference, name) in calls.iter().cloned() {
             let (system, node, formals) = match name.as_str() {
                 "setGeneric" if accepts(&reference, "methods") => (
                     OopSystem::S4,
@@ -1658,8 +1659,8 @@ impl Projection<'_> {
         }
     }
 
-    fn registered_methods(&mut self) {
-        for (call, reference, name) in factories(self.model, self.root) {
+    fn registered_methods(&mut self, calls: &[FactoryCall]) {
+        for (call, reference, name) in calls.iter().cloned() {
             let (system, formals) = match name.as_str() {
                 "setMethod" | "setReplaceMethod" if accepts(&reference, "methods") => (
                     OopSystem::S4,
@@ -2224,7 +2225,7 @@ impl Projection<'_> {
         }
     }
 
-    fn use_sites(&mut self) {
+    fn use_sites(&mut self, calls: &[FactoryCall]) {
         for (range, occurrence) in &self.classes.occurrences {
             match occurrence {
                 ClassOccurrence::Declaration(key) => self.site(
@@ -2239,7 +2240,7 @@ impl Projection<'_> {
                 ),
             }
         }
-        for (call, callee, name) in factories(self.model, self.root) {
+        for (call, callee, name) in calls.iter().cloned() {
             if name == "new"
                 && accepts(&callee, "methods")
                 && let Some(args) = matched_args(&call, &["Class", "..."])

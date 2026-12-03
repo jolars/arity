@@ -48,7 +48,7 @@ pub(crate) fn build_with_s7(
         s7_version: version,
         ..SemanticModel::default()
     };
-    let file_scope = push_scope(&mut model, ScopeKind::File, None, root.text_range());
+    let file_scope = push_frame(&mut model, None, root.text_range());
     let ident_gates = {
         let mut ctx = BuildCtx {
             model: &mut model,
@@ -377,12 +377,7 @@ fn record_user_op_read(ctx: &mut BuildCtx<'_>, node: &SyntaxNode, scope: ScopeId
 }
 
 fn handle_function(ctx: &mut BuildCtx<'_>, node: &SyntaxNode, parent: ScopeId) {
-    let fn_scope = push_scope(
-        ctx.model,
-        ScopeKind::Function,
-        Some(parent),
-        node.text_range(),
-    );
+    let fn_scope = push_frame(ctx.model, Some(parent), node.text_range());
     let Some(fn_expr) = FunctionExpr::cast(node.clone()) else {
         walk_generic(ctx, node, parent);
         return;
@@ -1648,13 +1643,13 @@ fn enclosing_function_or_file(model: &SemanticModel, scope: ScopeId) -> ScopeId 
     }
 }
 
-fn push_scope(
-    model: &mut SemanticModel,
-    kind: ScopeKind,
-    parent: Option<ScopeId>,
-    range: TextRange,
-) -> ScopeId {
+fn push_frame(model: &mut SemanticModel, parent: Option<ScopeId>, range: TextRange) -> ScopeId {
     let id = ScopeId::from_index(model.scopes.len());
+    let kind = if parent.is_some() {
+        ScopeKind::Function
+    } else {
+        ScopeKind::File
+    };
     model.scopes.push(Scope {
         kind,
         parent,

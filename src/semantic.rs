@@ -314,22 +314,18 @@ impl SemanticModel {
         }
     }
 
-    /// Every binding naming the same variable as `id`: same name, same enclosing
-    /// function/file frame (`for`/block scopes collapse into their frame). In R a
-    /// name is one mutable variable per frame, so these are its reassignments;
-    /// rename/references treat them as a unit. Includes `id`. Returned in
+    /// Every binding of the same name in `id`'s execution frame, including
+    /// `id` itself. Reassignments share a variable and are returned in
     /// [`bindings`](Self::bindings) order.
     pub fn variable_cohort(&self, id: BindingId) -> Vec<BindingId> {
+        self.variable_cohort_ids(id).to_vec()
+    }
+
+    pub(crate) fn variable_cohort_ids(&self, id: BindingId) -> &[BindingId] {
         let binding = self.binding(id);
-        let frame = self.frame_scope(binding.scope);
-        (0..self.bindings.len())
-            .map(BindingId::from_index)
-            .filter(|other| {
-                let b = self.binding(*other);
-                binding_name_key(&b.name) == binding_name_key(&binding.name)
-                    && self.frame_scope(b.scope) == frame
-            })
-            .collect()
+        // The builder gives scopes only to files and functions. Bindings in
+        // blocks and loops are recorded directly in their enclosing frame.
+        self.scope_bindings_named(binding.scope, &binding.name)
     }
 
     /// Bindings that were defined but never read in the same file.
