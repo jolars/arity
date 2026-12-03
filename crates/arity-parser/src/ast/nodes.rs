@@ -295,39 +295,22 @@ impl AssignmentExpr {
 
 impl FunctionExpr {
     pub fn lparen_index(&self) -> Option<usize> {
-        let elements: Vec<_> = self.syntax().children_with_tokens().collect();
-        elements.iter().position(|e| e.kind() == SyntaxKind::LPAREN)
+        self.syntax()
+            .children_with_tokens()
+            .position(|e| e.kind() == SyntaxKind::LPAREN)
     }
 
     pub fn rparen_index(&self) -> Option<usize> {
-        let elements: Vec<_> = self.syntax().children_with_tokens().collect();
-        let lparen_idx = self.lparen_index()?;
-        let mut depth = 0usize;
-        elements
-            .iter()
-            .enumerate()
-            .skip(lparen_idx)
-            .find_map(|(i, el)| match el.kind() {
-                SyntaxKind::LPAREN => {
-                    depth += 1;
-                    None
-                }
-                SyntaxKind::RPAREN => {
-                    depth = depth.saturating_sub(1);
-                    if depth == 0 { Some(i) } else { None }
-                }
-                _ => None,
-            })
+        let (_, close) = function_parens(self.syntax().children_with_tokens().map(|e| e.kind()))?;
+        Some(close)
     }
 
     /// The function's formal arguments in source order, including their
     /// optional default-value syntax and exact source ranges.
     pub fn formals(&self) -> Vec<Formal> {
         let elements: Vec<_> = self.syntax().children_with_tokens().collect();
-        let Some(lparen_idx) = self.lparen_index() else {
-            return Vec::new();
-        };
-        let Some(rparen_idx) = self.rparen_index() else {
+        let Some((lparen_idx, rparen_idx)) = function_parens(elements.iter().map(|e| e.kind()))
+        else {
             return Vec::new();
         };
 
@@ -355,13 +338,26 @@ impl FunctionExpr {
     /// expression for `function(x) x + 1`). Returns `None` if the body was
     /// missing or replaced by an error-recovery placeholder.
     pub fn body(&self) -> Option<SyntaxElement<RLanguage>> {
-        let elements: Vec<_> = self.syntax().children_with_tokens().collect();
-        let rparen_idx = self.rparen_index()?;
-        elements[rparen_idx + 1..]
-            .iter()
-            .find(|e| !is_trivia(e.kind()) && e.kind() != SyntaxKind::COMMENT)
-            .cloned()
+        let mut elements = self.syntax().children_with_tokens();
+        function_parens(elements.by_ref().map(|e| e.kind()))?;
+        elements.find(|e| !is_trivia(e.kind()) && e.kind() != SyntaxKind::COMMENT)
     }
+}
+
+/// Consume the parameter list's delimiters, including any nested parentheses
+/// exposed by error recovery.
+fn function_parens(mut kinds: impl Iterator<Item = SyntaxKind>) -> Option<(usize, usize)> {
+    let open = kinds.position(|kind| kind == SyntaxKind::LPAREN)?;
+    let mut depth = 1;
+    let after_open = kinds.position(|kind| {
+        match kind {
+            SyntaxKind::LPAREN => depth += 1,
+            SyntaxKind::RPAREN => depth -= 1,
+            _ => {}
+        }
+        depth == 0
+    })?;
+    Some((open, open + 1 + after_open))
 }
 
 /// One function formal, retaining its name, complete source range, and
