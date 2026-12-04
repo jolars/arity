@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.1](https://github.com/jolars/arity/compare/arity-parser-v0.9.0...arity-parser-v0.9.1) (2026-12-04)
+
+### Performance Improvements
+
+- **parser:** avoid repeated function parameter scans ([`dcced0d`](https://github.com/jolars/arity/commit/dcced0d7804863f8eee48706af5ee61fbb951cd3))
+
 ## [0.9.0](https://github.com/jolars/arity/compare/arity-parser-v0.8.0...arity-parser-v0.9.0) (2026-11-25)
 
 ### Features
