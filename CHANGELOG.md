@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.32.1](https://github.com/jolars/arity/compare/v0.32.0...v0.32.1) (2026-12-04)
+
+### Bug Fixes
+
+- **lsp:** complete exports from attached meta-package members (#197) ([`736796f`](https://github.com/jolars/arity/commit/736796fdc6da38a8505210a5fcbbde5c33a222b6)), refs [#197](https://github.com/jolars/arity/issues/197)
+
+### Performance Improvements
+
+- **lsp:** reduce edit-to-definition latency ([`a5b046b`](https://github.com/jolars/arity/commit/a5b046b88cbc73c5a1ffb52a5097db2d2972de85))
+- **lsp:** reduce edit-to-definition latency ([`cf082cc`](https://github.com/jolars/arity/commit/cf082cce9da37de10d8c5705cf6bc36efd3e05bd))
+
+### Dependencies
+
+- updated crates/arity-formatter to v0.9.2
+- updated crates/arity-parser to v0.9.1
+
 ## [0.32.0](https://github.com/jolars/arity/compare/v0.31.0...v0.32.0) (2026-11-25)
 
 ### Highlight: OOP support

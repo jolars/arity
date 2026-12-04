@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.2](https://github.com/jolars/arity/compare/arity-formatter-v0.9.1...arity-formatter-v0.9.2) (2026-12-04)
+
+### Dependencies
+
+- updated crates/arity-parser to v0.9.1
+
 ## [0.9.1](https://github.com/jolars/arity/compare/arity-formatter-v0.9.0...arity-formatter-v0.9.1) (2026-11-25)
 
 ### Bug Fixes
