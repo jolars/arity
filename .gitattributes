@@ -28,8 +28,8 @@ crates/*/tests/snapshots/**/* eol=lf
 arity.schema.json eol=lf
 
 # Generated benchmark partials are compared byte-for-byte with renderer output.
-docs/src/guide/benchmarks_meta.md eol=lf
-docs/src/guide/benchmarks_results.md eol=lf
+docs/src/guide/benchmarks_formatter.md eol=lf
+docs/src/guide/benchmarks_linter.md eol=lf
 docs/src/guide/benchmarks_lsp.md eol=lf
 
 # Preserve line ending fixtures as-is (CRLF/LF)
