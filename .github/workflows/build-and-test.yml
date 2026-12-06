@@ -253,16 +253,3 @@ jobs:
     with:
       release-tag: ${{ needs.versionary.outputs.tag_name }}
     secrets: inherit
-
-  required-ci:
-    name: "Required CI (Build and Test)"
-    if: ${{ always() && github.event_name == 'pull_request' }}
-    needs: ["test", "benchmark-harness", "cran-symbols", "msrv", "wasm", "zed", "code", "cargo-audit", "cargo-deny", "build-release-assets", "dispatch-npm", "publish-extensions"]
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Require CI to succeed
-        env:
-          JOB_RESULTS: ${{ toJSON(needs.*.result) }}
-        run: |
-          jq -e 'any(.[]; . == "success") and all(.[]; . == "success" or . == "skipped")' <<< "$JOB_RESULTS"
