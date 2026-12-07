@@ -226,26 +226,33 @@ fn config_file_stamp(path: &Path) -> Option<ConfigFileStamp> {
 fn config_fingerprint(
     anchor: &Path,
     dependencies: &[PathBuf],
+    options: &ConfigOptions,
 ) -> Option<Vec<(PathBuf, Option<ConfigFileStamp>)>> {
-    let canonical = anchor.canonicalize().ok()?;
     let mut fingerprint = Vec::new();
-    for dir in canonical.ancestors() {
-        let candidate = dir.join(crate::config::CONFIG_FILE_NAME);
-        let stamp = config_file_stamp(&candidate);
-        let found = stamp.is_some();
-        fingerprint.push((candidate, stamp));
-        if found {
-            break;
-        }
-        if dir.join(".git").exists() {
-            break;
-        }
+    if options.no_config {
+        return Some(fingerprint);
     }
-    if !fingerprint.iter().any(|(_, stamp)| stamp.is_some())
-        && let Some(path) = crate::config::env_config_path()
-    {
+    if let Some(path) = &options.explicit {
+        let path = path.canonicalize().unwrap_or_else(|_| path.clone());
         let stamp = config_file_stamp(&path);
         fingerprint.push((path, stamp));
+    } else {
+        let canonical = anchor.canonicalize().ok()?;
+        for dir in canonical.ancestors() {
+            let candidate = dir.join(crate::config::CONFIG_FILE_NAME);
+            let stamp = config_file_stamp(&candidate);
+            let found = stamp.is_some();
+            fingerprint.push((candidate, stamp));
+            if found || dir.join(".git").exists() {
+                break;
+            }
+        }
+        if !fingerprint.iter().any(|(_, stamp)| stamp.is_some())
+            && let Some(path) = crate::config::env_config_path()
+        {
+            let stamp = config_file_stamp(&path);
+            fingerprint.push((path, stamp));
+        }
     }
     for path in dependencies {
         fingerprint.push((path.clone(), config_file_stamp(path)));
@@ -265,6 +272,7 @@ impl CachedSettings {
         resolved: ResolvedSettings,
         anchor: &Path,
         source: &crate::config::ConfigSource,
+        options: &ConfigOptions,
     ) -> Option<Self> {
         let dependencies = source
             .path()
@@ -274,13 +282,13 @@ impl CachedSettings {
             .unwrap_or_default();
         Some(Self {
             resolved,
-            fingerprint: config_fingerprint(anchor, &dependencies)?,
+            fingerprint: config_fingerprint(anchor, &dependencies, options)?,
             dependencies,
         })
     }
 
-    fn is_fresh(&self, anchor: &Path) -> bool {
-        Some(&self.fingerprint) == config_fingerprint(anchor, &self.dependencies).as_ref()
+    fn is_fresh(&self, anchor: &Path, options: &ConfigOptions) -> bool {
+        Some(&self.fingerprint) == config_fingerprint(anchor, &self.dependencies, options).as_ref()
     }
 }
 
@@ -317,6 +325,7 @@ pub(crate) struct GlobalState {
     /// Monotonic id source for server→client requests (`workspace/diagnostic/
     /// refresh`); the client's responses are ignored by the main loop.
     next_req_id: i32,
+    config_options: ConfigOptions,
     /// Per-directory config resolutions. Filesystem fingerprints keep the cache
     /// correct for clients that cannot register recursive watched files.
     config_cache: HashMap<PathBuf, CachedSettings>,
@@ -360,6 +369,7 @@ impl GlobalState {
         editor_settings: EditorSettings,
         client_capabilities: ClientCapabilities,
         position_encoding: PositionEncoding,
+        config_options: ConfigOptions,
     ) -> Self {
         Self {
             documents: HashMap::new(),
@@ -371,6 +381,7 @@ impl GlobalState {
             pending_pull: HashMap::new(),
             report_ids: HashMap::new(),
             next_req_id: 0,
+            config_options,
             config_cache: HashMap::new(),
             editor_settings,
             live_reads: HashMap::new(),
@@ -1923,21 +1934,26 @@ impl GlobalState {
     }
 
     fn resolve_settings(&mut self, uri: &Uri) -> Result<ResolvedSettings, ConfigResolveError> {
-        let path = uri::to_path(uri).ok_or(ConfigResolveError::NonFileUri)?;
-        let anchor = path
-            .parent()
-            .ok_or(ConfigResolveError::NoParentDirectory)?
-            .to_path_buf();
+        let anchor = match uri::to_path(uri) {
+            Some(path) => path
+                .parent()
+                .ok_or(ConfigResolveError::NoParentDirectory)?
+                .to_path_buf(),
+            None if self.config_options.explicit.is_some() || self.config_options.no_config => {
+                PathBuf::from(".")
+            }
+            None => return Err(ConfigResolveError::NonFileUri),
+        };
 
         if let Some(cached) = self
             .config_cache
             .get(&anchor)
-            .filter(|cached| cached.is_fresh(&anchor))
+            .filter(|cached| cached.is_fresh(&anchor, &self.config_options))
         {
             return Ok(cached.resolved.clone());
         }
 
-        let (config, source) = Config::resolve(None, false, &anchor)
+        let (config, source) = self.config_options.resolve(&anchor)
             .map_err(|err| ConfigResolveError::Config(err.to_string()))?;
         let style = resolve_format_style(&config, source.path().is_some(), &self.editor_settings);
         let mut index = config.index;
@@ -1953,7 +1969,9 @@ impl GlobalState {
             lint: config.lint,
             index,
         };
-        if let Some(cached) = CachedSettings::new(resolved.clone(), &anchor, &source) {
+        if let Some(cached) =
+            CachedSettings::new(resolved.clone(), &anchor, &source, &self.config_options)
+        {
             self.config_cache.insert(anchor, cached);
         }
         Ok(resolved)
@@ -2230,6 +2248,7 @@ mod cancellation_gate {
                 ..ClientCapabilities::default()
             },
             PositionEncoding::Utf16,
+            ConfigOptions::default(),
         );
         let rig = Rig {
             client_rx,

@@ -48,6 +48,7 @@ pub(crate) fn will_rename_via_db(
 pub(crate) fn apply_file_renames(
     db: &mut IncrementalDatabase,
     renames: &[(PathBuf, PathBuf)],
+    config_options: &ConfigOptions,
 ) -> bool {
     let Some(ws) = db.workspace() else {
         return false;
@@ -60,7 +61,7 @@ pub(crate) fn apply_file_renames(
         .filter_map(|&f| db.file_path(f).map(Path::to_path_buf))
         .collect();
     let expanded = expand_dir_renames(renames, known.iter().map(PathBuf::as_path));
-    let mut scope = WorkspaceScope::new(&roots);
+    let mut scope = WorkspaceScope::new(&roots, config_options);
 
     let mut changed = false;
     for (old, new) in &expanded {
@@ -287,7 +288,7 @@ mod tests {
 
         // The move lands on disk before didRenameFiles arrives.
         std::fs::rename(&old, &new).expect("move a.R -> b.R");
-        assert!(apply_file_renames(&mut db, &[(old.clone(), new.clone())]));
+        assert!(apply_file_renames(&mut db, &[(old.clone(), new.clone())], &ConfigOptions::default()));
 
         let new_file = db.lookup_file(&new).expect("new path is tracked");
         let members = db.workspace().unwrap().members(&db).to_vec();
@@ -308,7 +309,7 @@ mod tests {
 
         std::fs::rename(&data, &data2).expect("move data -> data2");
         assert!(
-            !apply_file_renames(&mut db, &[(data, data2)]),
+            !apply_file_renames(&mut db, &[(data, data2)], &ConfigOptions::default()),
             "a folder holding nothing tracked is not a membership change"
         );
         assert!(db.workspace().unwrap().members(&db).to_vec() == before);
@@ -317,7 +318,7 @@ mod tests {
     /// The member set after a rename batch, as `(returned, tracked?, member?)`
     /// for the batch's single destination path.
     fn rename_outcome(db: &mut IncrementalDatabase, old: &Path, new: &Path) -> (bool, bool, bool) {
-        let returned = apply_file_renames(db, &[(old.to_path_buf(), new.to_path_buf())]);
+        let returned = apply_file_renames(db, &[(old.to_path_buf(), new.to_path_buf())], &ConfigOptions::default());
         let tracked = db.lookup_file(new);
         let member = tracked.is_some_and(|f| db.workspace().unwrap().members(db).contains(&f));
         (returned, tracked.is_some(), member)
@@ -400,7 +401,7 @@ mod tests {
         std::fs::remove_file(&a).expect("remove a.R");
 
         assert!(
-            apply_file_renames(&mut db, &[(a, new)]),
+            apply_file_renames(&mut db, &[(a, new)], &ConfigOptions::default()),
             "the old member leaves the set"
         );
         assert!(!db.workspace().unwrap().members(&db).contains(&a_file));
@@ -419,7 +420,7 @@ mod tests {
 
         let proj2 = dir.path().join("proj2");
         std::fs::rename(&proj, &proj2).expect("move proj -> proj2");
-        assert!(apply_file_renames(&mut db, &[(proj, proj2.clone())]));
+        assert!(apply_file_renames(&mut db, &[(proj, proj2.clone())], &ConfigOptions::default()));
 
         // `a.R` is a known member, so `expand_dir_renames` consumes the folder
         // pair and only `proj/a.R -> proj2/a.R` survives it — which is why the
@@ -645,7 +646,7 @@ mod tests {
         db.set_workspace_members(vec![a, b], vec![root.to_path_buf()]);
 
         std::fs::rename(&old_dir, &new_dir).expect("move R/ -> src/");
-        assert!(apply_file_renames(&mut db, &[(old_dir, new_dir.clone())]));
+        assert!(apply_file_renames(&mut db, &[(old_dir, new_dir.clone())], &ConfigOptions::default()));
 
         let members = db.workspace().unwrap().members(&db).to_vec();
         for name in ["a.R", "b.R"] {

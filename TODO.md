@@ -14,9 +14,8 @@
   on stderr with exit 2. Cover non-UTF-8 filenames, non-ASCII source, syntax
   errors, fixes, and clean runs in CLI tests. Use a new output mode if a future
   format needs an incompatible shape.
-- [ ] Honor `--config` and `--no-config` in `arity lsp`. The server currently
-  accepts both flags and still loads the discovered project file. Test the
-  overrides over stdio for formatting and linting.
+- [x] Honor `--config` and `--no-config` in `arity lsp`. Test the overrides
+  over stdio for formatting and linting.
 - [ ] Test shared `arity.toml` files with `arity-r`. Its config resolver rejects
   `extend` and `[format] roxygen`, both valid in the CLI. Decide which settings
   the R package supports and accept valid shared keys outside that subset. Keep

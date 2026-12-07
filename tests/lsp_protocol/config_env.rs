@@ -7,16 +7,17 @@ use std::time::Instant;
 use super::*;
 
 /// A subprocess keeps each server's environment isolated from parallel tests.
-struct EnvServer {
+struct StdioServer {
     child: Child,
     messages: Receiver<Message>,
     next_id: i32,
 }
 
-impl EnvServer {
-    fn start(cwd: &Path, config: &Path) -> Self {
+impl StdioServer {
+    fn start(cwd: &Path, config: &Path, args: &[&str], workspace: Option<&Path>) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_arity"))
             .arg("lsp")
+            .args(args)
             .current_dir(cwd)
             .env("ARITY_CONFIG", config)
             .env_remove("ARITY_REMOTE_URL")
@@ -43,6 +44,7 @@ impl EnvServer {
             "initialize",
             json!({
                 "processId": null,
+                "rootUri": workspace.map(path_uri),
                 "capabilities": {"textDocument": {"diagnostic": {}}},
             }),
         );
@@ -94,9 +96,21 @@ impl EnvServer {
             }),
         )
     }
+
+    fn diagnostics(&mut self, uri: &str) -> Value {
+        self.request(
+            "textDocument/diagnostic",
+            json!({"textDocument": {"uri": uri}}),
+        )["items"]
+            .take()
+    }
+
+    fn workspace_symbols(&mut self, query: &str) -> Value {
+        self.request("workspace/symbol", json!({"query": query}))
+    }
 }
 
-impl Drop for EnvServer {
+impl Drop for StdioServer {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
@@ -112,7 +126,7 @@ fn env_config_formats_and_reloads_without_a_watcher() {
     std::fs::write(&config, "[format]\nline-width = 30\n").unwrap();
     let uri = path_uri(&project.join("main.R"));
     let source = "x<-foo(alpha,beta,gamma,delta,epsilon,zeta,eta,theta)\n";
-    let mut server = EnvServer::start(&project, &config);
+    let mut server = StdioServer::start(&project, &config, &[], None);
     server.open(&uri, source);
     let edits = server.format(&uri);
     let narrow = apply_edits(source, edits.as_array().unwrap());
@@ -149,7 +163,7 @@ fn env_config_errors_refuse_formatting_and_recover() {
     std::fs::create_dir(dir.path().join(".git")).unwrap();
     let config = dir.path().join("user.toml");
     let uri = path_uri(&dir.path().join("main.R"));
-    let mut server = EnvServer::start(dir.path(), &config);
+    let mut server = StdioServer::start(dir.path(), &config, &[], None);
     server.open(&uri, "x<-1\n");
     assert!(server.format(&uri).is_null());
     std::fs::write(&config, "[format]\nline-widht = 80\n").unwrap();
@@ -165,13 +179,140 @@ fn env_config_controls_lint_selection() {
     let config = dir.path().join("user.toml");
     std::fs::write(&config, "[lint]\nselect = [\"equals-na\"]\n").unwrap();
     let uri = path_uri(&dir.path().join("main.R"));
-    let mut server = EnvServer::start(dir.path(), &config);
+    let mut server = StdioServer::start(dir.path(), &config, &[], None);
     server.open(&uri, "x == NA\n");
-    let report = server.request(
-        "textDocument/diagnostic",
-        json!({"textDocument": {"uri": uri}}),
-    );
-    let items = report["items"].as_array().unwrap();
-    assert_eq!(items.len(), 1, "{report}");
+    let diagnostics = server.diagnostics(&uri);
+    let items = diagnostics.as_array().unwrap();
+    assert_eq!(items.len(), 1, "{diagnostics}");
     assert_eq!(items[0]["code"], "equals-na");
+}
+
+#[test]
+fn cli_config_overrides_project_and_env_for_formatting_and_lint() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let nested = project.join("nested");
+    std::fs::create_dir_all(&nested).unwrap();
+    let other_config = "[format]\nline-width = 100\n[lint]\nselect = []\n";
+    std::fs::write(project.join("arity.toml"), other_config).unwrap();
+    let env = dir.path().join("env.toml");
+    std::fs::write(&env, other_config).unwrap();
+    let selected = dir.path().join("override.toml");
+    std::fs::write(
+        &selected,
+        "extend = 'base.toml'\n[lint]\nselect = ['equals-na']\n",
+    )
+    .unwrap();
+    let base = dir.path().join("base.toml");
+    std::fs::write(&base, "[format]\nline-width = 30\n").unwrap();
+
+    let mut server = StdioServer::start(&project, &env, &["--config", "../override.toml"], None);
+    let uri = path_uri(&nested.join("main.R"));
+    let source = "list(alpha,beta,gamma,delta,epsilon,zeta)\n1==NA\n";
+    server.open(&uri, source);
+    let format =
+        |server: &mut StdioServer| apply_edits(source, server.format(&uri).as_array().unwrap());
+    assert!(format(&mut server).contains("list(\n"));
+    let diagnostics = server.diagnostics(&uri);
+    assert_eq!(diagnostics.as_array().unwrap().len(), 1, "{diagnostics}");
+    assert_eq!(diagnostics[0]["code"], "equals-na");
+
+    std::fs::write(&base, "[format]\nline-width = 100\n").unwrap();
+    assert_eq!(
+        format(&mut server),
+        "list(alpha, beta, gamma, delta, epsilon, zeta)\n1 == NA\n"
+    );
+    std::fs::write(&selected, "extend = 'base.toml'\n[lint]\nselect = []\n").unwrap();
+    server.notify(
+        "workspace/didChangeWatchedFiles",
+        json!({"changes": [{"uri": path_uri(&selected), "type": 2}]}),
+    );
+    assert_eq!(server.diagnostics(&uri), json!([]));
+}
+
+#[test]
+fn cli_no_config_ignores_project_and_env_for_formatting_and_lint() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("project");
+    let other_repo = project.join("other-repo");
+    std::fs::create_dir_all(other_repo.join(".git")).unwrap();
+    let ignored = "[format]\nline-width = 30\n[lint]\nselect = []\n";
+    std::fs::write(project.join("arity.toml"), ignored).unwrap();
+    let env = dir.path().join("env.toml");
+    std::fs::write(&env, ignored).unwrap();
+
+    let mut server = StdioServer::start(&project, &env, &["--no-config"], None);
+    let source = "list(alpha,beta,gamma,delta,epsilon,zeta)\n1==NA\n";
+    for uri in [
+        path_uri(&project.join("main.R")),
+        path_uri(&other_repo.join("main.R")),
+        "untitled:main.R".to_owned(),
+    ] {
+        server.open(&uri, source);
+        assert_eq!(
+            apply_edits(source, server.format(&uri).as_array().unwrap()),
+            "list(alpha, beta, gamma, delta, epsilon, zeta)\n1 == NA\n"
+        );
+        let diagnostics = server.diagnostics(&uri);
+        assert!(
+            diagnostics
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|item| item["code"] == "equals-na"),
+            "{diagnostics}"
+        );
+    }
+}
+
+#[test]
+fn cli_config_overrides_workspace_excludes() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let source = "main <- function() 1\n";
+    let path = root.join("main.R");
+    let uri = path_uri(&path);
+    std::fs::write(path, source).unwrap();
+    let project_config = root.join("arity.toml");
+    std::fs::write(&project_config, "exclude = ['helper.R']\n").unwrap();
+    std::fs::write(root.join("helper.R"), "helper <- function() 1\n").unwrap();
+    let selected = root.join("override.toml");
+    std::fs::write(&selected, "").unwrap();
+
+    // Both the initialize seed and the lazy seed use the
+    // invocation's config when they decide which sibling files to load.
+    for workspace in [None, Some(root)] {
+        for (args, count) in [
+            (&[][..], 0),
+            (&["--config", "override.toml"][..], 1),
+            (&["--no-config"][..], 1),
+        ] {
+            let mut server = StdioServer::start(root, &project_config, args, workspace);
+            server.open(&uri, source);
+            server.diagnostics(&uri);
+            let symbols = server.workspace_symbols("helper");
+            assert_eq!(
+                symbols.as_array().unwrap().len(),
+                count,
+                "{args:?}, {workspace:?}: {symbols}"
+            );
+        }
+    }
+}
+
+#[test]
+fn cli_config_errors_are_reported_before_starting_the_protocol() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("bad.toml"), "[format]\nline-widht = 80\n").unwrap();
+    for path in ["missing.toml", "bad.toml"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_arity"))
+            .args(["lsp", "--config", path])
+            .current_dir(dir.path())
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        assert!(output.stdout.is_empty(), "{output:?}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains(path), "{stderr}");
+    }
 }

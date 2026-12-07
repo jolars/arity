@@ -34,9 +34,12 @@ impl ClientCapabilities {
 }
 
 /// Run the language server on stdio until the client disconnects.
-pub fn run() -> Result<(), DynError> {
+pub fn run(explicit: Option<PathBuf>, no_config: bool) -> Result<(), DynError> {
+    if let Some(path) = explicit.as_ref().filter(|_| !no_config) {
+        Config::load_from(path)?;
+    }
     let (connection, io_threads) = Connection::stdio();
-    serve(connection)?;
+    serve_with_config(connection, ConfigOptions { explicit, no_config })?;
     io_threads.join()?;
     Ok(())
 }
@@ -48,6 +51,10 @@ pub fn run() -> Result<(), DynError> {
 /// [`DynError`] (which is `pub(crate)`) so this stays reachable from
 /// integration tests.
 pub fn serve(connection: Connection) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    serve_with_config(connection, ConfigOptions::default())
+}
+
+fn serve_with_config(connection: Connection, config_options: ConfigOptions) -> Result<(), DynError> {
     let (id, params) = connection.initialize_start()?;
     let editor_settings = params
         .get("initializationOptions")
@@ -79,6 +86,7 @@ pub fn serve(connection: Connection) -> Result<(), Box<dyn std::error::Error + S
         workspace_roots,
         client_capabilities,
         position_encoding,
+        config_options,
     )?;
     Ok(())
 }
@@ -324,6 +332,7 @@ pub(crate) fn main_loop(
     workspace_roots: Vec<PathBuf>,
     client_capabilities: ClientCapabilities,
     position_encoding: PositionEncoding,
+    config_options: ConfigOptions,
 ) -> Result<(), DynError> {
     let (out_tx, out_rx) = crossbeam_channel::unbounded::<Outbound>();
     let (lint_tx, lint_rx) = crossbeam_channel::unbounded::<LintMsg>();
@@ -337,6 +346,7 @@ pub(crate) fn main_loop(
         read_pool.spawner(),
         position_encoding,
         workspace_roots,
+        config_options.clone(),
     );
     // `done_tx`/`done_rx` are created inside the lint thread (see
     // `spawn_lint_thread`) so the main loop never holds the read end.
@@ -350,6 +360,7 @@ pub(crate) fn main_loop(
         editor_settings,
         client_capabilities,
         position_encoding,
+        config_options,
     );
 
     // Ask the client to watch on-disk config, package-metadata, and `.R` files so

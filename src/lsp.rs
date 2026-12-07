@@ -134,7 +134,7 @@ use serde::{Deserialize, Serialize};
 use smol_str::SmolStr;
 
 use crate::ast::{Arg, ArgList, AssignmentExpr, AstNode as _, BinaryExpr, CallExpr, FunctionExpr};
-use crate::config::{Config, FormatConfig, IndexConfig, LintConfig};
+use crate::config::{Config, ConfigOptions, FormatConfig, IndexConfig, LintConfig};
 use crate::formatter::{
     FormatStyle, format_description_with_style, format_node, format_range, format_with_options,
 };

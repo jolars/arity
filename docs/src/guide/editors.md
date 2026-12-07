@@ -19,6 +19,11 @@ Configuration is read from an `arity.toml` discovered from each file's directory
 or, if no project config is found, from the file named by `ARITY_CONFIG` (see
 the [configuration guide](configuration.md#choose-the-configuration-source)).
 
+When starting the server yourself, use `arity lsp --config path/to/arity.toml`
+to select one config for the entire session. Use `arity lsp --no-config` to
+ignore all config files, including `ARITY_CONFIG`. Editor settings still apply
+when the server runs without a config file.
+
 ## VS Code/Positron
 
 Install the Arity extension from the [VS Code

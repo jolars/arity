@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::cli::{Cli, ColorChoice, Commands, LintOutput};
 use crate::config::{
-    Config, ConfigError, ConfigSource, DirectoryConfigs, LintConfig, ResolvedConfig,
+    Config, ConfigError, ConfigOptions, ConfigSource, DirectoryConfigs, LintConfig, ResolvedConfig,
 };
 use crate::file_discovery::ExcludeFilter;
 use crate::formatter::{
@@ -152,7 +152,7 @@ fn main() -> ExitCode {
             },
             &config_source,
         ),
-        Commands::Lsp => run_lsp(),
+        Commands::Lsp => run_lsp(config_source),
         Commands::Completions { shell } => run_completions(shell),
         Commands::Init { force } => run_init(force, out),
     }
@@ -193,7 +193,7 @@ fn run_index(
         Ok(anchor) => anchor,
         Err(code) => return code,
     };
-    let (config, resolved_source) = match load_config_with_source(config_source, &anchor) {
+    let (config, resolved_source) = match config_source.resolve(&anchor) {
         Ok(pair) => pair,
         Err(err) => {
             eprintln!("error: {err}");
@@ -299,8 +299,8 @@ fn now_unix_secs() -> u64 {
         .unwrap_or(0)
 }
 
-fn run_lsp() -> ExitCode {
-    match crate::lsp::run() {
+fn run_lsp(config_options: ConfigOptions) -> ExitCode {
+    match crate::lsp::run(config_options.explicit, config_options.no_config) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             eprintln!("error: language server exited: {err}");
@@ -385,11 +385,6 @@ fn run_init(force: bool, out: OutputOptions) -> ExitCode {
     }
 }
 
-struct ConfigOptions {
-    explicit: Option<PathBuf>,
-    no_config: bool,
-}
-
 struct FormatOverrides {
     line_width: Option<u32>,
     indent_width: Option<u32>,
@@ -408,14 +403,6 @@ struct LintOverrides {
     select: Vec<String>,
     extend_select: Vec<String>,
     ignore: Vec<String>,
-}
-
-/// Resolve the config and its source so exclude patterns use the right anchor.
-fn load_config_with_source(
-    source: &ConfigOptions,
-    anchor: &Path,
-) -> Result<(Config, ConfigSource), ConfigError> {
-    Config::resolve(source.explicit.as_deref(), source.no_config, anchor)
 }
 
 /// The exclusion-related CLI flags: extra `--exclude` patterns and whether
@@ -474,7 +461,7 @@ fn resolve_format_setup(
     overrides: &FormatOverrides,
     anchor: &Path,
 ) -> Result<FormatSetup, ExitCode> {
-    let (config, _) = load_config_with_source(source, anchor).map_err(|err| {
+    let (config, _) = source.resolve(anchor).map_err(|err| {
         eprintln!("error: {err}");
         ExitCode::from(2)
     })?;
@@ -1159,7 +1146,7 @@ fn run_lint(
     };
     let paths = match inputs_or_exit(&paths, "lint", LINT_MISSING_INPUT) {
         Inputs::Stdin => {
-            let (mut config, _) = match load_config_with_source(config_source, &anchor) {
+            let (mut config, _) = match config_source.resolve(&anchor) {
                 Ok(config) => config,
                 Err(err) => {
                     eprintln!("error: {err}");

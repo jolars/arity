@@ -11,7 +11,7 @@ use std::sync::Arc;
 use rayon::prelude::*;
 use rowan::{TextRange, TextSize};
 
-use crate::config::LintConfig;
+use crate::config::{ConfigOptions, LintConfig};
 use crate::file_discovery::{
     ExcludeFilter, FileDiscoveryError, collect_r_files, collect_source_files,
 };
@@ -207,8 +207,9 @@ pub fn check_files_with_configs<'a>(
     config_for: &(impl Fn(&Path) -> &'a LintConfig + Sync),
     index_for: &(impl Fn(&Path) -> &'a Arc<IndexedProvider> + Sync),
 ) -> Result<LintResult, LintError> {
+    let options = ConfigOptions::default();
     check_files_with_scope_configs(discovered, config_for, index_for, |path| {
-        Ok(path.parent().and_then(configured_s7_floor))
+        Ok(path.parent().and_then(|dir| configured_s7_floor(dir, &options)))
     })
 }
 
@@ -658,12 +659,22 @@ pub fn seed_workspace_for(
     active: SourceFile,
     exclude: &ExcludeFilter,
 ) {
+    seed_workspace_for_with_config(db, path, active, exclude, &ConfigOptions::default());
+}
+
+fn seed_workspace_for_with_config(
+    db: &mut IncrementalDatabase,
+    path: &Path,
+    active: SourceFile,
+    exclude: &ExcludeFilter,
+    config: &ConfigOptions,
+) {
     let mut by_directory = HashMap::new();
     seed_workspace_for_with_floors(db, path, active, exclude, |path| {
         let directory = path.parent()?;
         by_directory
             .entry(directory.to_path_buf())
-            .or_insert_with(|| configured_s7_floor(directory))
+            .or_insert_with(|| configured_s7_floor(directory, config))
             .clone()
     });
 }
@@ -706,7 +717,11 @@ pub fn seed_workspace_for_with_floors(
 
 /// Resolve the configured floor once per directory for disk-seeded files.
 /// Semantic queries apply the DESCRIPTION fallback using tracked facts.
-pub(crate) fn seed_s7_floors_from_config(db: &mut IncrementalDatabase, files: &[SourceFile]) {
+pub(crate) fn seed_s7_floors_from_config(
+    db: &mut IncrementalDatabase,
+    files: &[SourceFile],
+    config: &ConfigOptions,
+) {
     let mut by_directory = HashMap::new();
     for &file in files {
         let Some(directory) = db.file_path(file).and_then(Path::parent) else {
@@ -714,13 +729,16 @@ pub(crate) fn seed_s7_floors_from_config(db: &mut IncrementalDatabase, files: &[
         };
         let floor = by_directory
             .entry(directory.to_path_buf())
-            .or_insert_with(|| configured_s7_floor(directory));
+            .or_insert_with(|| configured_s7_floor(directory, config));
         db.set_s7_floor(file, floor.clone());
     }
 }
 
-fn configured_s7_floor(directory: &Path) -> Option<crate::config::CompatVersion> {
-    crate::config::Config::resolve(None, false, directory)
+fn configured_s7_floor(
+    directory: &Path,
+    config: &ConfigOptions,
+) -> Option<crate::config::CompatVersion> {
+    config.resolve(directory)
         .ok()
         .and_then(|(config, _)| config.compat.s7_version())
 }
@@ -739,23 +757,32 @@ fn configured_s7_floor(directory: &Path) -> Option<crate::config::CompatVersion>
 /// the LSP re-seeds from watched-file events, and the CLI's fix loop writes its
 /// results back through the same database.
 pub fn ensure_workspace_for(db: &mut IncrementalDatabase, path: &Path, active: SourceFile) {
+    ensure_workspace_for_with_config(db, path, active, &ConfigOptions::default());
+}
+
+pub(crate) fn ensure_workspace_for_with_config(
+    db: &mut IncrementalDatabase,
+    path: &Path,
+    active: SourceFile,
+    config: &ConfigOptions,
+) {
     let already_member = db
         .workspace()
         .is_some_and(|ws| ws.members(&*db).contains(&active));
     if already_member {
         return;
     }
-    let exclude = resolve_exclude_at(path.parent().unwrap_or(path));
-    seed_workspace_for(db, path, active, &exclude);
+    let exclude = resolve_exclude_at(path.parent().unwrap_or(path), config);
+    seed_workspace_for_with_config(db, path, active, &exclude, config);
 }
 
-/// Resolve the [`ExcludeFilter`] governing files under `anchor`, discovering the
-/// `arity.toml` upward from it exactly as the CLI does. Falls back to an
-/// exclude-nothing filter when config resolution or pattern compilation fails,
+/// Resolve the [`ExcludeFilter`] governing files under `anchor` with the
+/// invocation's config options. Falls back to an exclude-nothing filter when
+/// config resolution or pattern compilation fails,
 /// so seeding never hard-errors on a malformed workspace config. Used by the
 /// single-document seed paths (the LSP and [`check_document_in_project`]).
-pub fn resolve_exclude_at(anchor: &Path) -> ExcludeFilter {
-    match crate::config::Config::resolve(None, false, anchor) {
+fn resolve_exclude_at(anchor: &Path, options: &ConfigOptions) -> ExcludeFilter {
+    match options.resolve(anchor) {
         Ok((config, source)) => config
             .exclude_filter(&source, anchor, &[])
             .unwrap_or_else(|_| ExcludeFilter::none()),
@@ -788,8 +815,8 @@ pub fn scope_members(dirs: &[PathBuf], exclude: &ExcludeFilter) -> Vec<PathBuf> 
 /// The single source of truth for "what the seed would have found under this
 /// root", shared by the bulk workspace seed and the incremental membership
 /// checks, so the two can't drift.
-pub(crate) fn scope_members_at(root: &Path) -> Vec<PathBuf> {
-    let exclude = resolve_exclude_at(root);
+pub(crate) fn scope_members_at(root: &Path, config: &ConfigOptions) -> Vec<PathBuf> {
+    let exclude = resolve_exclude_at(root, config);
     let dirs = [root.to_path_buf()];
     scope_members(&dirs, &exclude)
 }

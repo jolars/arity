@@ -65,6 +65,7 @@ pub(crate) fn spawn_lint_thread(
     read_spawner: Spawner,
     position_encoding: PositionEncoding,
     workspace_roots: Vec<PathBuf>,
+    config_options: ConfigOptions,
 ) -> JoinHandle<()> {
     let (build_tx, build_rx) = crossbeam_channel::unbounded::<IndexedProvider>();
     let (remote_tx, remote_rx) = crossbeam_channel::unbounded::<RemoteExports>();
@@ -78,6 +79,7 @@ pub(crate) fn spawn_lint_thread(
             // worker, so its thread lives exactly as long as the lint thread.
             let mut worker = LintWorker {
                 db: IncrementalDatabase::default(),
+                config_options,
                 index_install: None,
                 index_attempts: HashSet::new(),
                 remote_install: None,
@@ -211,6 +213,7 @@ struct InstalledIndex {
 
 pub(crate) struct LintWorker {
     db: IncrementalDatabase,
+    config_options: ConfigOptions,
     /// What the salsa [`LibraryIndex`] singleton's harvested provider was
     /// loaded from. The singleton holds exactly one provider, so this is one
     /// installed identity, not a set of roots ever seen: a set could never
@@ -390,7 +393,7 @@ impl LintWorker {
             .map(|ws| ws.members(&self.db).to_vec())
             .unwrap_or_default();
         for root in &roots {
-            for path in crate::linter::check::scope_members_at(root) {
+            for path in crate::linter::check::scope_members_at(root, &self.config_options) {
                 if let Ok(text) = std::fs::read_to_string(&path) {
                     files.push(self.db.upsert_file(&path, text));
                 }
@@ -405,14 +408,14 @@ impl LintWorker {
             return;
         };
         let files = workspace.members(&self.db).clone();
-        crate::linter::check::seed_s7_floors_from_config(&mut self.db, &files);
+        crate::linter::check::seed_s7_floors_from_config(&mut self.db, &files, &self.config_options);
     }
 
     /// Refresh db membership after a `workspace/didRenameFiles`, then re-lint
     /// every open document so `source()` edges re-resolve against the new graph.
     /// The db mutation is [`apply_file_renames`].
     fn rename_files(&mut self, renames: Vec<(PathBuf, PathBuf)>) {
-        if apply_file_renames(&mut self.db, &renames) {
+        if apply_file_renames(&mut self.db, &renames, &self.config_options) {
             self.refresh_s7_floors();
             let _ = self.out_tx.send(Outbound::RelintAll);
         }
@@ -442,7 +445,7 @@ impl LintWorker {
         let member_changed = if batch.r_created.is_empty() && batch.r_deleted.is_empty() {
             false
         } else {
-            apply_r_membership(&mut self.db, &batch.r_created, &batch.r_deleted)
+            apply_r_membership(&mut self.db, &batch.r_created, &batch.r_deleted, &self.config_options)
         };
         relint |= member_changed;
         if member_changed {
@@ -615,7 +618,12 @@ impl LintWorker {
         // Ensure the active file's project is in the workspace file-set. Lazy:
         // only walks disk when the file isn't already a member (the initialize
         // seed covers the common case), so discovery leaves the keystroke path.
-        crate::linter::check::ensure_workspace_for(&mut self.db, &req.path, active);
+        crate::linter::check::ensure_workspace_for_with_config(
+            &mut self.db,
+            &req.path,
+            active,
+            &self.config_options,
+        );
         // A registration change can change diagnostics in other R buffers.
         if is_package_source
             && crate::incremental::file_registered_roxygen_tags(&self.db, active) != &previous_tags
@@ -1166,6 +1174,7 @@ mod tests {
         let pool = TaskPool::new("test-close-read", 1);
         let mut worker = LintWorker {
             db: IncrementalDatabase::default(),
+            config_options: ConfigOptions::default(),
             index_install: None,
             index_attempts: HashSet::new(),
             remote_install: None,

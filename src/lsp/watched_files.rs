@@ -164,6 +164,7 @@ pub(crate) fn apply_r_membership(
     db: &mut IncrementalDatabase,
     created: &[PathBuf],
     deleted: &[PathBuf],
+    config_options: &ConfigOptions,
 ) -> bool {
     let Some(ws) = db.workspace() else {
         return false;
@@ -179,7 +180,7 @@ pub(crate) fn apply_r_membership(
             changed |= members.len() != before;
         }
     }
-    let mut scope = WorkspaceScope::new(&roots);
+    let mut scope = WorkspaceScope::new(&roots, config_options);
     for path in created {
         if !scope.contains(path) {
             continue;
@@ -337,13 +338,13 @@ mod tests {
         std::fs::write(&b, "bar <- function() 2\n").expect("b.R");
 
         // A newly-created sibling under R/ joins the member set.
-        assert!(apply_r_membership(&mut db, std::slice::from_ref(&b), &[]));
+        assert!(apply_r_membership(&mut db, std::slice::from_ref(&b), &[], &ConfigOptions::default()));
         let b_file = db.lookup_file(&b).expect("b.R tracked");
         assert!(db.workspace().unwrap().members(&db).contains(&b_file));
 
         // Deleting the original member drops it from the set.
         let a_file = db.lookup_file(&a).expect("a.R tracked");
-        assert!(apply_r_membership(&mut db, &[], std::slice::from_ref(&a)));
+        assert!(apply_r_membership(&mut db, &[], std::slice::from_ref(&a), &ConfigOptions::default()));
         assert!(!db.workspace().unwrap().members(&db).contains(&a_file));
     }
 
@@ -356,7 +357,7 @@ mod tests {
             PathBuf::from("/elsewhere/stray.R")
         };
         assert!(
-            !apply_r_membership(&mut db, std::slice::from_ref(&stray), &[]),
+            !apply_r_membership(&mut db, std::slice::from_ref(&stray), &[], &ConfigOptions::default()),
             "a file outside every tracked root is not added"
         );
         assert!(db.lookup_file(&stray).is_none());
@@ -374,7 +375,7 @@ mod tests {
         std::fs::write(&activate, "invisible(NULL)\n").expect("activate.R");
 
         assert!(
-            !apply_r_membership(&mut db, std::slice::from_ref(&activate), &[]),
+            !apply_r_membership(&mut db, std::slice::from_ref(&activate), &[], &ConfigOptions::default()),
             "an excluded create does not join the member set"
         );
         assert!(db.lookup_file(&activate).is_none());
@@ -395,7 +396,7 @@ mod tests {
             })
             .collect();
 
-        assert!(apply_r_membership(&mut db, &created, &[]));
+        assert!(apply_r_membership(&mut db, &created, &[], &ConfigOptions::default()));
         let members = db.workspace().unwrap().members(&db).to_vec();
         for path in &created {
             let file = db.lookup_file(path).expect("tracked");

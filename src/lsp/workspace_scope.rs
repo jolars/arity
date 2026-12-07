@@ -15,19 +15,21 @@ use super::*;
 /// right for the two callers ([`apply_r_membership`] and [`apply_file_renames`],
 /// both handed changes that already landed on disk) and is why it must never be
 /// cached across notifications.
-pub(crate) struct WorkspaceScope {
+pub(crate) struct WorkspaceScope<'a> {
     /// The tracked roots, normalized (see [`WorkspaceScope::new`]).
     roots: Vec<PathBuf>,
+    config_options: &'a ConfigOptions,
     /// Per-root scope, filled lazily on the first query that reaches that root.
     walked: HashMap<PathBuf, HashSet<PathBuf>>,
 }
 
-impl WorkspaceScope {
+impl<'a> WorkspaceScope<'a> {
     /// Snapshot `roots`, normalizing each so a root spelled with `.`/`..` still
     /// prefix-matches the queried paths. Walks nothing yet.
-    pub(crate) fn new(roots: &[PathBuf]) -> Self {
+    pub(crate) fn new(roots: &[PathBuf], config_options: &'a ConfigOptions) -> Self {
         Self {
             roots: roots.iter().map(|r| normalize_path(r)).collect(),
+            config_options,
             walked: HashMap::new(),
         }
     }
@@ -48,7 +50,7 @@ impl WorkspaceScope {
         self.walked
             .entry(root.to_path_buf())
             .or_insert_with_key(|root| {
-                crate::linter::check::scope_members_at(root)
+                crate::linter::check::scope_members_at(root, self.config_options)
                     .iter()
                     .map(|p| normalize_path(p))
                     .collect()
@@ -87,12 +89,12 @@ mod tests {
 
         let roots = vec![outer.to_path_buf(), inner.clone()];
         assert!(
-            WorkspaceScope::new(&roots).contains(&a),
+            WorkspaceScope::new(&roots, &ConfigOptions::default()).contains(&a),
             "the deepest root's config governs"
         );
         // With only the outer root tracked, its `exclude` drops the same file.
         assert!(
-            !WorkspaceScope::new(&[outer.to_path_buf()]).contains(&a),
+            !WorkspaceScope::new(&[outer.to_path_buf()], &ConfigOptions::default()).contains(&a),
             "the outer root excludes pkg/"
         );
     }
@@ -105,7 +107,7 @@ mod tests {
         } else {
             PathBuf::from("/elsewhere/stray.R")
         };
-        assert!(!WorkspaceScope::new(&[dir.path().to_path_buf()]).contains(&stray));
+        assert!(!WorkspaceScope::new(&[dir.path().to_path_buf()], &ConfigOptions::default()).contains(&stray));
     }
 
     #[test]
@@ -117,12 +119,13 @@ mod tests {
         // The first query walks the root; `b.R` only appears afterwards, so the
         // memo answers it from that one snapshot rather than re-walking. Pinning
         // the negative is what proves there is a single walk per root.
-        let mut scope = WorkspaceScope::new(std::slice::from_ref(&root));
+        let config_options = ConfigOptions::default();
+        let mut scope = WorkspaceScope::new(std::slice::from_ref(&root), &config_options);
         assert!(scope.contains(&a));
         std::fs::write(&b, "bar <- function() 2\n").expect("b.R");
         assert!(!scope.contains(&b), "one walk per root, taken up front");
 
         // A scope is per-notification, so the next one sees the new file.
-        assert!(WorkspaceScope::new(&[root]).contains(&b));
+        assert!(WorkspaceScope::new(&[root], &config_options).contains(&b));
     }
 }

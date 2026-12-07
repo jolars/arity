@@ -24,6 +24,19 @@ pub use per_file_ignores::PerFileIgnores;
 
 pub const CONFIG_FILE_NAME: &str = "arity.toml";
 
+/// Invocation-wide overrides to configuration discovery.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ConfigOptions {
+    pub(crate) explicit: Option<PathBuf>,
+    pub(crate) no_config: bool,
+}
+
+impl ConfigOptions {
+    pub(crate) fn resolve(&self, anchor: &Path) -> Result<(Config, ConfigSource), ConfigError> {
+        Config::resolve(self.explicit.as_deref(), self.no_config, anchor)
+    }
+}
+
 /// The file selected by configuration resolution, if any.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConfigSource {
