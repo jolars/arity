@@ -3,8 +3,96 @@
 //! is formatted via [`format_range`], and the resulting edit is spliced back.
 
 use arity_formatter::formatter::{FormatStyle, format_range, format_with_style};
-use arity_formatter::parser::parse;
+use arity_formatter::parser::{ParseOptions, parse};
+use arity_formatter::{
+    FormatError, RangeFormatEdit, RangeFormatError, format_source_range,
+    format_source_range_with_options,
+};
 use rowan::{TextRange, TextSize};
+
+#[test]
+fn source_range_returns_a_replacement_with_utf8_byte_offsets() {
+    let mut source = "a<-'é'\r\nf<-function(){\r\nx<-'🙂'\r\n}\r\nz<-2\r\n".to_string();
+    let selected = source.find("function").unwrap();
+    let statement_start = source.find("f<-").unwrap();
+    let statement_end = source.find('}').unwrap() + 1;
+    let style = FormatStyle {
+        indent_width: 4,
+        ..FormatStyle::default()
+    };
+
+    let RangeFormatEdit { range, text, .. } =
+        format_source_range(&source, selected..selected + "function".len(), style)
+            .unwrap()
+            .expect("an edit for the whole function assignment");
+    assert_eq!(range, statement_start..statement_end);
+    source.replace_range(range, &text);
+    assert_eq!(
+        source,
+        "a<-'é'\r\nf <- function() {\r\n    x <- '🙂'\r\n}\r\nz<-2\r\n"
+    );
+}
+
+#[test]
+fn source_range_rejects_invalid_byte_offsets() {
+    let source = "x<-'é'\n";
+    let inside_char = source.find('é').unwrap() + 1;
+    for range in [
+        source.len()..0,
+        0..source.len() + 1,
+        0..usize::MAX,
+        inside_char..source.len(),
+        0..inside_char,
+    ] {
+        assert_eq!(
+            format_source_range(source, range.clone(), FormatStyle::default()),
+            Err(RangeFormatError::InvalidRange { range })
+        );
+    }
+}
+
+#[test]
+fn source_range_rejects_parse_errors_outside_the_selection() {
+    let source = "x<-1\ny <- (\n";
+    assert!(matches!(
+        format_source_range(source, 0..4, FormatStyle::default()),
+        Err(RangeFormatError::Format(FormatError::ParseErrors {
+            count: 1..
+        }))
+    ));
+}
+
+#[test]
+fn source_range_returns_no_edit_for_an_empty_gap_unchanged_or_skipped_source() {
+    let style = FormatStyle::default();
+    let skipped = "# arity-format skip-file\nx<-1\n";
+    for (source, range) in [
+        ("", 0..0),
+        ("a<-1\n\nb<-2\n", 5..5),
+        ("x <- 1\n", 0..6),
+        (skipped, 0..skipped.len()),
+    ] {
+        assert_eq!(format_source_range(source, range, style).unwrap(), None);
+    }
+}
+
+#[test]
+fn source_range_honors_the_roxygen_markdown_default() {
+    let source = "#' Title\n#'\n#' @details\n#' Some prose before the code.\n#'\n#'     code_looking <- \"indented\"\n#' @name x\nNULL\nx<-1\n";
+    let selection = 0..source.len();
+    let style = FormatStyle::default();
+    let options = ParseOptions::default().with_roxygen_markdown_default(true);
+
+    let rd_first = format_source_range(source, selection.clone(), style)
+        .unwrap()
+        .expect("an edit in Rd-first mode");
+    assert!(rd_first.text.contains("#' code_looking"));
+
+    let md = format_source_range_with_options(source, selection, style, &options)
+        .unwrap()
+        .expect("an edit in Markdown mode");
+    assert!(md.text.contains("#'     code_looking"));
+}
 
 /// Strip the `<<`/`>>` selection markers, returning the clean text and the
 /// selected byte range.

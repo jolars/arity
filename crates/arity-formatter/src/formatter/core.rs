@@ -1,4 +1,6 @@
-use rowan::{Language, NodeOrToken, SyntaxElement, TextRange};
+use std::ops::Range;
+
+use rowan::{Language, NodeOrToken, SyntaxElement, TextRange, TextSize};
 
 use super::context::FormatContext;
 use super::ir::Ir;
@@ -84,14 +86,18 @@ pub fn format_with_options(
     style: FormatStyle,
     options: &ParseOptions,
 ) -> Result<String, FormatError> {
-    let parse_output = parse_with_options(input, options);
-    if !parse_output.diagnostics.is_empty() {
+    let root = parse_for_format(input, options)?;
+    format_node(&root, style, input)
+}
+
+fn parse_for_format(input: &str, options: &ParseOptions) -> Result<SyntaxNode, FormatError> {
+    let parsed = parse_with_options(input, options);
+    if !parsed.diagnostics.is_empty() {
         return Err(FormatError::ParseErrors {
-            count: parse_output.diagnostics.len(),
+            count: parsed.diagnostics.len(),
         });
     }
-
-    format_node(&parse_output.cst, style, input)
+    Ok(parsed.cst)
 }
 
 /// Formatter output together with check-only facts discovered by comparing
@@ -113,15 +119,8 @@ pub fn analyze_format_with_options(
     style: FormatStyle,
     options: &ParseOptions,
 ) -> Result<FormatAnalysis, FormatError> {
-    let parse_output = parse_with_options(input, options);
-    if !parse_output.diagnostics.is_empty() {
-        return Err(FormatError::ParseErrors {
-            count: parse_output.diagnostics.len(),
-        });
-    }
-
-    let root = &parse_output.cst;
-    let formatted = format_node(root, style, input)?;
+    let root = parse_for_format(input, options)?;
+    let formatted = format_node(&root, style, input)?;
     let candidates = root.descendants_with_tokens().filter_map(|element| {
         let NodeOrToken::Token(token) = element else {
             return None;
@@ -145,7 +144,7 @@ pub fn analyze_format_with_options(
 
     let mut outdated = Vec::new();
     for range in candidates {
-        if format_node_ignoring_directive(root, style, input, range)? == formatted {
+        if format_node_ignoring_directive(&root, style, input, range)? == formatted {
             outdated.push(range);
         }
     }
@@ -209,6 +208,119 @@ fn format_node_with_ignored_directive(
     ))
 }
 
+/// A replacement for a selection in the original R source.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct RangeFormatEdit {
+    /// The zero-based, end-exclusive UTF-8 byte range to replace.
+    pub range: Range<usize>,
+    /// The replacement text.
+    pub text: String,
+}
+
+/// Why a source selection could not be formatted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RangeFormatError {
+    /// The range is reversed, out of bounds, or splits a UTF-8 character.
+    InvalidRange { range: Range<usize> },
+    /// The source length exceeds `u32::MAX` bytes.
+    SourceTooLarge,
+    /// Parsing or formatting the source failed.
+    Format(FormatError),
+}
+
+impl std::fmt::Display for RangeFormatError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InvalidRange { range } => write!(f, "invalid UTF-8 byte range {range:?}"),
+            Self::SourceTooLarge => write!(f, "source exceeds {} bytes", u32::MAX),
+            Self::Format(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for RangeFormatError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Format(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+impl From<FormatError> for RangeFormatError {
+    fn from(error: FormatError) -> Self {
+        Self::Format(error)
+    }
+}
+
+/// Format a selection in R source text using zero-based, end-exclusive UTF-8
+/// byte offsets. An empty range represents a cursor.
+///
+/// The formatter widens the selection to cover complete statements. It can
+/// include statements that touch either boundary and adjacent lines needed for
+/// formatting context. Apply the returned edit to the original source using the
+/// returned range. Returns `Ok(None)` when there is no change to apply,
+/// including for a file marked with `# arity-format skip-file`.
+///
+/// # Errors
+///
+/// Returns an error when the range is reversed, out of bounds, or splits a
+/// UTF-8 character, when the source exceeds `u32::MAX` bytes, or when parsing
+/// or formatting fails. A parse diagnostic anywhere in the source prevents
+/// formatting.
+///
+/// # Example
+///
+/// ```
+/// use arity_formatter::{FormatStyle, format_source_range};
+///
+/// let mut source = String::from("a<-1\nb<-2\n");
+/// let edit = format_source_range(&source, 6..8, FormatStyle::default())
+///     .unwrap()
+///     .unwrap();
+/// source.replace_range(edit.range, &edit.text);
+/// assert_eq!(source, "a<-1\nb <- 2\n");
+/// ```
+pub fn format_source_range(
+    source: &str,
+    range: Range<usize>,
+    style: FormatStyle,
+) -> Result<Option<RangeFormatEdit>, RangeFormatError> {
+    format_source_range_with_options(source, range, style, &ParseOptions::default())
+}
+
+/// [`format_source_range`] with [`ParseOptions`] such as a package-wide
+/// roxygen Markdown default. Import `ParseOptions` from `arity_formatter::parser`.
+pub fn format_source_range_with_options(
+    source: &str,
+    range: Range<usize>,
+    style: FormatStyle,
+    options: &ParseOptions,
+) -> Result<Option<RangeFormatEdit>, RangeFormatError> {
+    if TextSize::try_from(source.len()).is_err() {
+        return Err(RangeFormatError::SourceTooLarge);
+    }
+    if source.get(range.clone()).is_none() {
+        return Err(RangeFormatError::InvalidRange { range });
+    }
+    let selection = TextRange::new(
+        TextSize::from(range.start as u32),
+        TextSize::from(range.end as u32),
+    );
+    let root = parse_for_format(source, options)?;
+    let Some(RangeFormatted { range, text }) = format_range(&root, selection, style, source)?
+    else {
+        return Ok(None);
+    };
+    let range = usize::from(range.start())..usize::from(range.end());
+    if source[range.clone()] == text {
+        return Ok(None);
+    }
+    Ok(Some(RangeFormatEdit { range, text }))
+}
+
 /// A region reformatted by [`format_range`]: the byte range to replace and the
 /// text to replace it with. The range is the union of the selected statements'
 /// non-whitespace spans (so the first line's existing indentation is left
@@ -228,6 +340,7 @@ pub struct RangeFormatted {
 /// Returns `Ok(None)` when the selection covers no statement (empty, whitespace,
 /// or comment-gap only). Like [`format_node`], the caller must reject input that
 /// failed to parse; this only guards against stray `ERROR` tokens.
+/// For source text, see [`format_source_range`].
 pub fn format_range(
     root: &SyntaxNode,
     range: TextRange,

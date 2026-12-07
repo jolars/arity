@@ -18,6 +18,11 @@ Configure via `FormatStyle` and `format_with_style`. The optional `serde`
 feature makes `FormatStyle` (de)serializable (kebab-case keys, matching
 `arity.toml`); the `schema` feature additionally derives `schemars::JsonSchema`.
 
+Use `format_source_range` to format a selection in R source. Pass the complete
+source and a UTF-8 byte range. The formatter can widen the range to include
+complete statements. When it returns an edit, apply it to the original source
+with `source.replace_range(edit.range, &edit.text)`.
+
 Use `format_verified` (or its `_with_style` / `_with_options` variants) when an
 integration should additionally check normalized R syntax, ordinary comment
 preservation, and formatting idempotence. Ordinary `format` remains the

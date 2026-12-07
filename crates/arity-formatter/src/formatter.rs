@@ -12,8 +12,9 @@ pub(crate) mod trivia;
 pub mod verify;
 
 pub use core::{
-    FormatAnalysis, FormatError, RangeFormatted, analyze_format_with_options, format, format_node,
-    format_range, format_with_options, format_with_style,
+    FormatAnalysis, FormatError, RangeFormatEdit, RangeFormatError, RangeFormatted,
+    analyze_format_with_options, format, format_node, format_range, format_source_range,
+    format_source_range_with_options, format_with_options, format_with_style,
 };
 pub use description::{
     DeclineReason, DescriptionFormatError, format_description, format_description_with_style,

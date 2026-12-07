@@ -12,6 +12,9 @@
 //! `serde` feature, `FormatStyle` is (de)serializable; the `schema` feature
 //! additionally derives `schemars::JsonSchema`.
 //!
+//! Use [`format_source_range`] to format a selection using source text and
+//! UTF-8 byte offsets.
+//!
 //! A package's `DESCRIPTION` is a second grammar with its own entry point,
 //! [`format_description`]; see [`formatter::description`].
 
@@ -24,16 +27,15 @@ pub mod syntax;
 
 /// The `rowan` version this crate's CST types are built on.
 ///
-/// [`format_range`] takes a `rowan::TextRange`, so an embedder has to be able
-/// to name it. Re-exporting the dependency keeps that caller version-matched
-/// with us instead of making them guess a compatible `rowan` in their own
-/// `Cargo.toml`.
+/// Use this re-export to name CST types such as the `rowan::TextRange`
+/// accepted by [`format_range`].
 pub use rowan;
 
 pub use formatter::{
     DeclineReason, DescriptionFormatError, FormatAnalysis, FormatError, FormatStyle,
-    FormatVerificationError, LineEnding, RangeFormatted, analyze_format_with_options, format,
-    format_description, format_description_with_style, format_node, format_range, format_verified,
-    format_verified_with_options, format_verified_with_style, format_with_options,
+    FormatVerificationError, LineEnding, RangeFormatEdit, RangeFormatError, RangeFormatted,
+    analyze_format_with_options, format, format_description, format_description_with_style,
+    format_node, format_range, format_source_range, format_source_range_with_options,
+    format_verified, format_verified_with_options, format_verified_with_style, format_with_options,
     format_with_style,
 };
