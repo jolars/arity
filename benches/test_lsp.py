@@ -51,6 +51,14 @@ class ProcParsingTests(unittest.TestCase):
         ]
         self.assertIsNone(sampler.quiet_since(5.0))
 
+    def test_quiet_window_uses_the_configured_cpu_threshold(self):
+        harness = load_harness()
+        sampler = harness.Sampler(1, idle_cpu_percent=12)
+        sampler.samples = [
+            (t, 1, 1, int(t * harness.CLK_TCK * 0.09), 1) for t in (0.0, 2.5, 5.0)
+        ]
+        self.assertEqual(sampler.quiet_since(5.0), 0.0)
+
     def test_exiting_worker_cannot_make_a_busy_window_look_quiet(self):
         harness = load_harness()
         sampler = harness.Sampler(1)

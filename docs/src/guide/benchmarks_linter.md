@@ -1,4 +1,4 @@
-- **arity**: `0.31.0`
+- **arity**: `0.32.0`
 - **jarl**: `0.7.1`
 - **lintr**: `3.4.0`
 
@@ -6,8 +6,8 @@
 <summary>Measurement details</summary>
 
 - **backend**: hyperfine (min runs: 3)
-- **host**: linux/x86_64, AMD Ryzen 9 7900 12-Core Processor
-- **generated**: 2026-11-25T07:11:56Z
+- **host**: linux/x86_64, AMD Ryzen 7 8700G w/ Radeon 780M Graphics
+- **generated**: 2026-12-07T21:23:40Z
 
 </details>
 
@@ -16,7 +16,7 @@
 <div class="bench-chart-block">
 <figure class="bench-figure">
 <div class="bench-chart"></div>
-<script type="application/json" class="bench-data">[{"document":"MASS/polr.R","tool":"arity","mean_ms":62.7485,"stddev_ms":2.8875,"min_ms":58.7037,"max_ms":71.0253},{"document":"MASS/polr.R","tool":"jarl","mean_ms":15.2939,"stddev_ms":0.9333,"min_ms":13.8285,"max_ms":19.9717},{"document":"MASS/polr.R","tool":"lintr","mean_ms":836.7808,"stddev_ms":40.9953,"min_ms":813.0816,"max_ms":884.118},{"document":"tidyr/pivot-wide.R","tool":"arity","mean_ms":46.2487,"stddev_ms":2.1534,"min_ms":43.4309,"max_ms":51.872},{"document":"tidyr/pivot-wide.R","tool":"jarl","mean_ms":12.5729,"stddev_ms":0.7347,"min_ms":11.1225,"max_ms":14.9984},{"document":"tidyr/pivot-wide.R","tool":"lintr","mean_ms":754.4522,"stddev_ms":2.7409,"min_ms":751.9923,"max_ms":757.4068},{"document":"small","tool":"arity","mean_ms":115.8899,"stddev_ms":2.3816,"min_ms":112.6254,"max_ms":122.4819},{"document":"small","tool":"jarl","mean_ms":26.5493,"stddev_ms":0.8713,"min_ms":25.3481,"max_ms":29.1048},{"document":"small","tool":"lintr","mean_ms":7338.657,"stddev_ms":44.3214,"min_ms":7305.3569,"max_ms":7388.9629},{"document":"large","tool":"arity","mean_ms":11477.3402,"stddev_ms":203.0556,"min_ms":11357.9114,"max_ms":11711.7949},{"document":"large","tool":"jarl","mean_ms":802.2347,"stddev_ms":2.6697,"min_ms":799.4166,"max_ms":804.726}]</script>
+<script type="application/json" class="bench-data">[{"document":"MASS/polr.R","tool":"arity","mean_ms":66.9475,"stddev_ms":3.5095,"min_ms":61.2918,"max_ms":79.9299},{"document":"MASS/polr.R","tool":"jarl","mean_ms":17.0029,"stddev_ms":0.6756,"min_ms":15.6113,"max_ms":19.1993},{"document":"MASS/polr.R","tool":"lintr","mean_ms":797.2069,"stddev_ms":1.5554,"min_ms":795.4235,"max_ms":798.2821},{"document":"tidyr/pivot-wide.R","tool":"arity","mean_ms":51.933,"stddev_ms":1.9186,"min_ms":48.1408,"max_ms":56.4122},{"document":"tidyr/pivot-wide.R","tool":"jarl","mean_ms":14.2279,"stddev_ms":0.8316,"min_ms":13.0072,"max_ms":16.5947},{"document":"tidyr/pivot-wide.R","tool":"lintr","mean_ms":785.9502,"stddev_ms":4.2193,"min_ms":782.0172,"max_ms":790.407},{"document":"small","tool":"arity","mean_ms":53.6408,"stddev_ms":0.8269,"min_ms":52.0513,"max_ms":56.1349},{"document":"small","tool":"jarl","mean_ms":28.7054,"stddev_ms":0.7308,"min_ms":27.0129,"max_ms":30.47},{"document":"small","tool":"lintr","mean_ms":7735.255,"stddev_ms":318.114,"min_ms":7498.2365,"max_ms":8096.7934},{"document":"large","tool":"arity","mean_ms":2549.7371,"stddev_ms":13.6603,"min_ms":2538.4217,"max_ms":2564.9119},{"document":"large","tool":"jarl","mean_ms":844.8823,"stddev_ms":0.4988,"min_ms":844.3677,"max_ms":845.3636}]</script>
 <figcaption>Mean linting time by file, including process startup.</figcaption>
 </figure>
 <noscript>Enable JavaScript for the interactive chart; the data table below has the same numbers.</noscript>
@@ -26,35 +26,35 @@
 <table>
 <thead><tr><th>Tool</th><th>Mean (ms)</th><th>Min (ms)</th><th>Max (ms)</th></tr></thead>
 <tbody>
-<tr><td>arity</td><td>62.7485</td><td>58.7037</td><td>71.0253</td></tr>
-<tr><td>jarl</td><td>15.2939</td><td>13.8285</td><td>19.9717</td></tr>
-<tr><td>lintr</td><td>836.7808</td><td>813.0816</td><td>884.1180</td></tr>
+<tr><td>arity</td><td>66.9475</td><td>61.2918</td><td>79.9299</td></tr>
+<tr><td>jarl</td><td>17.0029</td><td>15.6113</td><td>19.1993</td></tr>
+<tr><td>lintr</td><td>797.2069</td><td>795.4235</td><td>798.2821</td></tr>
 </tbody>
 </table>
 <h5>tidyr/pivot-wide.R (23349 bytes, 807 lines)</h5>
 <table>
 <thead><tr><th>Tool</th><th>Mean (ms)</th><th>Min (ms)</th><th>Max (ms)</th></tr></thead>
 <tbody>
-<tr><td>arity</td><td>46.2487</td><td>43.4309</td><td>51.8720</td></tr>
-<tr><td>jarl</td><td>12.5729</td><td>11.1225</td><td>14.9984</td></tr>
-<tr><td>lintr</td><td>754.4522</td><td>751.9923</td><td>757.4068</td></tr>
+<tr><td>arity</td><td>51.9330</td><td>48.1408</td><td>56.4122</td></tr>
+<tr><td>jarl</td><td>14.2279</td><td>13.0072</td><td>16.5947</td></tr>
+<tr><td>lintr</td><td>785.9502</td><td>782.0172</td><td>790.4070</td></tr>
 </tbody>
 </table>
 <h5>small (148330 bytes, 10170 lines)</h5>
 <table>
 <thead><tr><th>Tool</th><th>Mean (ms)</th><th>Min (ms)</th><th>Max (ms)</th></tr></thead>
 <tbody>
-<tr><td>arity</td><td>115.8899</td><td>112.6254</td><td>122.4819</td></tr>
-<tr><td>jarl</td><td>26.5493</td><td>25.3481</td><td>29.1048</td></tr>
-<tr><td>lintr</td><td>7338.6570</td><td>7305.3569</td><td>7388.9629</td></tr>
+<tr><td>arity</td><td>53.6408</td><td>52.0513</td><td>56.1349</td></tr>
+<tr><td>jarl</td><td>28.7054</td><td>27.0129</td><td>30.4700</td></tr>
+<tr><td>lintr</td><td>7735.2550</td><td>7498.2365</td><td>8096.7934</td></tr>
 </tbody>
 </table>
 <h5>large (1779960 bytes, 122040 lines)</h5>
 <table>
 <thead><tr><th>Tool</th><th>Mean (ms)</th><th>Min (ms)</th><th>Max (ms)</th></tr></thead>
 <tbody>
-<tr><td>arity</td><td>11477.3402</td><td>11357.9114</td><td>11711.7949</td></tr>
-<tr><td>jarl</td><td>802.2347</td><td>799.4166</td><td>804.7260</td></tr>
+<tr><td>arity</td><td>2549.7371</td><td>2538.4217</td><td>2564.9119</td></tr>
+<tr><td>jarl</td><td>844.8823</td><td>844.3677</td><td>845.3636</td></tr>
 </tbody>
 </table>
 </details>
@@ -65,7 +65,7 @@
 <div class="bench-chart-block">
 <figure class="bench-figure">
 <div class="bench-chart"></div>
-<script type="application/json" class="bench-data">[{"document":"tidyr","tool":"arity","mean_ms":49.1694,"stddev_ms":1.5958,"min_ms":45.1694,"max_ms":51.9856},{"document":"tidyr","tool":"jarl","mean_ms":14.0102,"stddev_ms":0.6323,"min_ms":12.4196,"max_ms":15.6445},{"document":"tidyr","tool":"lintr","mean_ms":7178.4927,"stddev_ms":134.3254,"min_ms":7027.6252,"max_ms":7285.1122},{"document":"MASS","tool":"arity","mean_ms":65.9216,"stddev_ms":2.2593,"min_ms":61.4211,"max_ms":71.3542},{"document":"MASS","tool":"jarl","mean_ms":18.9814,"stddev_ms":0.9256,"min_ms":17.1902,"max_ms":21.4288},{"document":"MASS","tool":"lintr","mean_ms":6837.9611,"stddev_ms":51.4358,"min_ms":6790.6173,"max_ms":6892.6904}]</script>
+<script type="application/json" class="bench-data">[{"document":"tidyr","tool":"arity","mean_ms":54.3472,"stddev_ms":2.1157,"min_ms":49.8386,"max_ms":60.302},{"document":"tidyr","tool":"jarl","mean_ms":16.8095,"stddev_ms":0.9325,"min_ms":14.8422,"max_ms":19.6968},{"document":"tidyr","tool":"lintr","mean_ms":7082.6245,"stddev_ms":31.0501,"min_ms":7055.9581,"max_ms":7116.7131},{"document":"MASS","tool":"arity","mean_ms":70.4333,"stddev_ms":3.5603,"min_ms":65.96,"max_ms":85.0821},{"document":"MASS","tool":"jarl","mean_ms":22.6814,"stddev_ms":1.3555,"min_ms":19.747,"max_ms":26.8025},{"document":"MASS","tool":"lintr","mean_ms":7021.7318,"stddev_ms":41.9021,"min_ms":6985.1169,"max_ms":7067.4308}]</script>
 <figcaption>Mean time to lint the R/ source trees of tidyr and MASS.</figcaption>
 </figure>
 <noscript>Enable JavaScript for the interactive chart; the data table below has the same numbers.</noscript>
@@ -75,18 +75,18 @@
 <table>
 <thead><tr><th>Tool</th><th>Mean (ms)</th><th>Min (ms)</th><th>Max (ms)</th></tr></thead>
 <tbody>
-<tr><td>arity</td><td>49.1694</td><td>45.1694</td><td>51.9856</td></tr>
-<tr><td>jarl</td><td>14.0102</td><td>12.4196</td><td>15.6445</td></tr>
-<tr><td>lintr</td><td>7178.4927</td><td>7027.6252</td><td>7285.1122</td></tr>
+<tr><td>arity</td><td>54.3472</td><td>49.8386</td><td>60.3020</td></tr>
+<tr><td>jarl</td><td>16.8095</td><td>14.8422</td><td>19.6968</td></tr>
+<tr><td>lintr</td><td>7082.6245</td><td>7055.9581</td><td>7116.7131</td></tr>
 </tbody>
 </table>
 <h5>MASS (214820 bytes, 5951 lines)</h5>
 <table>
 <thead><tr><th>Tool</th><th>Mean (ms)</th><th>Min (ms)</th><th>Max (ms)</th></tr></thead>
 <tbody>
-<tr><td>arity</td><td>65.9216</td><td>61.4211</td><td>71.3542</td></tr>
-<tr><td>jarl</td><td>18.9814</td><td>17.1902</td><td>21.4288</td></tr>
-<tr><td>lintr</td><td>6837.9611</td><td>6790.6173</td><td>6892.6904</td></tr>
+<tr><td>arity</td><td>70.4333</td><td>65.9600</td><td>85.0821</td></tr>
+<tr><td>jarl</td><td>22.6814</td><td>19.7470</td><td>26.8025</td></tr>
+<tr><td>lintr</td><td>7021.7318</td><td>6985.1169</td><td>7067.4308</td></tr>
 </tbody>
 </table>
 </details>

@@ -1,32 +1,5 @@
 {
   "schema_version": 2,
-  "meta": {
-    "generated_at": "2026-11-25T07:11:56Z",
-    "host": {
-      "os": "linux",
-      "arch": "x86_64",
-      "cpu": "AMD Ryzen 9 7900 12-Core Processor"
-    },
-    "backend": "hyperfine",
-    "min_runs": 3,
-    "tools": {
-      "arity": {
-        "version": "0.31.0"
-      },
-      "air": {
-        "version": "0.13.0"
-      },
-      "jarl": {
-        "version": "0.7.1"
-      },
-      "styler": {
-        "version": "1.11.0"
-      },
-      "lintr": {
-        "version": "3.4.0"
-      }
-    }
-  },
   "sections": [
     {
       "id": "formatter",
@@ -66,90 +39,90 @@
             {
               "document": "MASS-file",
               "tool": "arity",
-              "mean_ms": 4.2708,
-              "stddev_ms": 0.7985,
-              "min_ms": 3.2407,
-              "max_ms": 13.3517
+              "mean_ms": 5.1004,
+              "stddev_ms": 0.9375,
+              "min_ms": 3.6581,
+              "max_ms": 12.9992
             },
             {
               "document": "MASS-file",
               "tool": "air",
-              "mean_ms": 4.7918,
-              "stddev_ms": 0.352,
-              "min_ms": 4.2234,
-              "max_ms": 5.9276
+              "mean_ms": 5.6677,
+              "stddev_ms": 0.4082,
+              "min_ms": 4.597,
+              "max_ms": 6.902
             },
             {
               "document": "MASS-file",
               "tool": "styler",
-              "mean_ms": 2918.4963,
-              "stddev_ms": 24.3648,
-              "min_ms": 2901.1808,
-              "max_ms": 2946.3576
+              "mean_ms": 2934.0521,
+              "stddev_ms": 11.0784,
+              "min_ms": 2923.5539,
+              "max_ms": 2945.6314
             },
             {
               "document": "tidyr-file",
               "tool": "arity",
-              "mean_ms": 3.6379,
-              "stddev_ms": 0.5564,
-              "min_ms": 2.7279,
-              "max_ms": 6.9879
+              "mean_ms": 4.2834,
+              "stddev_ms": 0.7242,
+              "min_ms": 3.0902,
+              "max_ms": 8.8198
             },
             {
               "document": "tidyr-file",
               "tool": "air",
-              "mean_ms": 3.1843,
-              "stddev_ms": 0.3783,
-              "min_ms": 2.6154,
-              "max_ms": 4.7064
+              "mean_ms": 4.0272,
+              "stddev_ms": 0.4215,
+              "min_ms": 2.9487,
+              "max_ms": 5.7561
             },
             {
               "document": "tidyr-file",
               "tool": "styler",
-              "mean_ms": 1748.9583,
-              "stddev_ms": 66.4567,
-              "min_ms": 1683.6105,
-              "max_ms": 1816.4711
+              "mean_ms": 1635.6844,
+              "stddev_ms": 2.7434,
+              "min_ms": 1632.8272,
+              "max_ms": 1638.2976
             },
             {
               "document": "small",
               "tool": "arity",
-              "mean_ms": 6.5863,
-              "stddev_ms": 2.1559,
-              "min_ms": 4.3103,
-              "max_ms": 18.1592
+              "mean_ms": 6.4485,
+              "stddev_ms": 0.8195,
+              "min_ms": 5.1372,
+              "max_ms": 10.619
             },
             {
               "document": "small",
               "tool": "air",
-              "mean_ms": 13.9503,
-              "stddev_ms": 0.8177,
-              "min_ms": 12.5478,
-              "max_ms": 16.3397
+              "mean_ms": 15.2397,
+              "stddev_ms": 0.541,
+              "min_ms": 14.178,
+              "max_ms": 16.8535
             },
             {
               "document": "small",
               "tool": "styler",
-              "mean_ms": 14025.6846,
-              "stddev_ms": 1138.7208,
-              "min_ms": 13138.7043,
-              "max_ms": 15309.7902
+              "mean_ms": 12542.6301,
+              "stddev_ms": 26.4459,
+              "min_ms": 12522.8467,
+              "max_ms": 12572.6675
             },
             {
               "document": "large",
               "tool": "arity",
-              "mean_ms": 42.3533,
-              "stddev_ms": 6.5481,
-              "min_ms": 37.1178,
-              "max_ms": 68.5415
+              "mean_ms": 42.3027,
+              "stddev_ms": 9.5685,
+              "min_ms": 36.4084,
+              "max_ms": 89.7234
             },
             {
               "document": "large",
               "tool": "air",
-              "mean_ms": 133.9001,
-              "stddev_ms": 2.8556,
-              "min_ms": 129.9381,
-              "max_ms": 138.6219
+              "mean_ms": 141.6321,
+              "stddev_ms": 1.0985,
+              "min_ms": 139.6978,
+              "max_ms": 144.0759
             }
           ]
         },
@@ -175,38 +148,65 @@
             {
               "document": "tidyr",
               "tool": "arity",
-              "mean_ms": 20.686,
-              "stddev_ms": 0.6153,
-              "min_ms": 18.9913,
-              "max_ms": 22.0084
+              "mean_ms": 20.5448,
+              "stddev_ms": 0.5327,
+              "min_ms": 19.1339,
+              "max_ms": 21.8854
             },
             {
               "document": "tidyr",
               "tool": "air",
-              "mean_ms": 17.9184,
-              "stddev_ms": 0.6536,
-              "min_ms": 16.6688,
-              "max_ms": 19.5397
+              "mean_ms": 19.6774,
+              "stddev_ms": 0.7848,
+              "min_ms": 18.3241,
+              "max_ms": 22.0045
             },
             {
               "document": "MASS",
               "tool": "arity",
-              "mean_ms": 29.9188,
-              "stddev_ms": 1.154,
-              "min_ms": 28.0552,
-              "max_ms": 32.9356
+              "mean_ms": 30.7639,
+              "stddev_ms": 0.5822,
+              "min_ms": 29.6377,
+              "max_ms": 33.0124
             },
             {
               "document": "MASS",
               "tool": "air",
-              "mean_ms": 32.0778,
-              "stddev_ms": 0.915,
-              "min_ms": 30.4016,
-              "max_ms": 35.477
+              "mean_ms": 34.1874,
+              "stddev_ms": 0.7914,
+              "min_ms": 32.9089,
+              "max_ms": 36.5719
             }
           ]
         }
-      ]
+      ],
+      "meta": {
+        "generated_at": "2026-12-07T21:23:40Z",
+        "host": {
+          "os": "linux",
+          "arch": "x86_64",
+          "cpu": "AMD Ryzen 7 8700G w/ Radeon 780M Graphics"
+        },
+        "backend": "hyperfine",
+        "min_runs": 3,
+        "tools": {
+          "arity": {
+            "version": "0.32.0"
+          },
+          "air": {
+            "version": "0.13.0"
+          },
+          "jarl": {
+            "version": "0.7.1"
+          },
+          "styler": {
+            "version": "1.11.0"
+          },
+          "lintr": {
+            "version": "3.4.0"
+          }
+        }
+      }
     },
     {
       "id": "linter",
@@ -246,90 +246,90 @@
             {
               "document": "MASS-file",
               "tool": "arity",
-              "mean_ms": 62.7485,
-              "stddev_ms": 2.8875,
-              "min_ms": 58.7037,
-              "max_ms": 71.0253
+              "mean_ms": 66.9475,
+              "stddev_ms": 3.5095,
+              "min_ms": 61.2918,
+              "max_ms": 79.9299
             },
             {
               "document": "MASS-file",
               "tool": "jarl",
-              "mean_ms": 15.2939,
-              "stddev_ms": 0.9333,
-              "min_ms": 13.8285,
-              "max_ms": 19.9717
+              "mean_ms": 17.0029,
+              "stddev_ms": 0.6756,
+              "min_ms": 15.6113,
+              "max_ms": 19.1993
             },
             {
               "document": "MASS-file",
               "tool": "lintr",
-              "mean_ms": 836.7808,
-              "stddev_ms": 40.9953,
-              "min_ms": 813.0816,
-              "max_ms": 884.118
+              "mean_ms": 797.2069,
+              "stddev_ms": 1.5554,
+              "min_ms": 795.4235,
+              "max_ms": 798.2821
             },
             {
               "document": "tidyr-file",
               "tool": "arity",
-              "mean_ms": 46.2487,
-              "stddev_ms": 2.1534,
-              "min_ms": 43.4309,
-              "max_ms": 51.872
+              "mean_ms": 51.933,
+              "stddev_ms": 1.9186,
+              "min_ms": 48.1408,
+              "max_ms": 56.4122
             },
             {
               "document": "tidyr-file",
               "tool": "jarl",
-              "mean_ms": 12.5729,
-              "stddev_ms": 0.7347,
-              "min_ms": 11.1225,
-              "max_ms": 14.9984
+              "mean_ms": 14.2279,
+              "stddev_ms": 0.8316,
+              "min_ms": 13.0072,
+              "max_ms": 16.5947
             },
             {
               "document": "tidyr-file",
               "tool": "lintr",
-              "mean_ms": 754.4522,
-              "stddev_ms": 2.7409,
-              "min_ms": 751.9923,
-              "max_ms": 757.4068
+              "mean_ms": 785.9502,
+              "stddev_ms": 4.2193,
+              "min_ms": 782.0172,
+              "max_ms": 790.407
             },
             {
               "document": "small",
               "tool": "arity",
-              "mean_ms": 115.8899,
-              "stddev_ms": 2.3816,
-              "min_ms": 112.6254,
-              "max_ms": 122.4819
+              "mean_ms": 53.6408,
+              "stddev_ms": 0.8269,
+              "min_ms": 52.0513,
+              "max_ms": 56.1349
             },
             {
               "document": "small",
               "tool": "jarl",
-              "mean_ms": 26.5493,
-              "stddev_ms": 0.8713,
-              "min_ms": 25.3481,
-              "max_ms": 29.1048
+              "mean_ms": 28.7054,
+              "stddev_ms": 0.7308,
+              "min_ms": 27.0129,
+              "max_ms": 30.47
             },
             {
               "document": "small",
               "tool": "lintr",
-              "mean_ms": 7338.657,
-              "stddev_ms": 44.3214,
-              "min_ms": 7305.3569,
-              "max_ms": 7388.9629
+              "mean_ms": 7735.255,
+              "stddev_ms": 318.114,
+              "min_ms": 7498.2365,
+              "max_ms": 8096.7934
             },
             {
               "document": "large",
               "tool": "arity",
-              "mean_ms": 11477.3402,
-              "stddev_ms": 203.0556,
-              "min_ms": 11357.9114,
-              "max_ms": 11711.7949
+              "mean_ms": 2549.7371,
+              "stddev_ms": 13.6603,
+              "min_ms": 2538.4217,
+              "max_ms": 2564.9119
             },
             {
               "document": "large",
               "tool": "jarl",
-              "mean_ms": 802.2347,
-              "stddev_ms": 2.6697,
-              "min_ms": 799.4166,
-              "max_ms": 804.726
+              "mean_ms": 844.8823,
+              "stddev_ms": 0.4988,
+              "min_ms": 844.3677,
+              "max_ms": 845.3636
             }
           ]
         },
@@ -355,69 +355,97 @@
             {
               "document": "tidyr",
               "tool": "arity",
-              "mean_ms": 49.1694,
-              "stddev_ms": 1.5958,
-              "min_ms": 45.1694,
-              "max_ms": 51.9856
+              "mean_ms": 54.3472,
+              "stddev_ms": 2.1157,
+              "min_ms": 49.8386,
+              "max_ms": 60.302
             },
             {
               "document": "tidyr",
               "tool": "jarl",
-              "mean_ms": 14.0102,
-              "stddev_ms": 0.6323,
-              "min_ms": 12.4196,
-              "max_ms": 15.6445
+              "mean_ms": 16.8095,
+              "stddev_ms": 0.9325,
+              "min_ms": 14.8422,
+              "max_ms": 19.6968
             },
             {
               "document": "tidyr",
               "tool": "lintr",
-              "mean_ms": 7178.4927,
-              "stddev_ms": 134.3254,
-              "min_ms": 7027.6252,
-              "max_ms": 7285.1122
+              "mean_ms": 7082.6245,
+              "stddev_ms": 31.0501,
+              "min_ms": 7055.9581,
+              "max_ms": 7116.7131
             },
             {
               "document": "MASS",
               "tool": "arity",
-              "mean_ms": 65.9216,
-              "stddev_ms": 2.2593,
-              "min_ms": 61.4211,
-              "max_ms": 71.3542
+              "mean_ms": 70.4333,
+              "stddev_ms": 3.5603,
+              "min_ms": 65.96,
+              "max_ms": 85.0821
             },
             {
               "document": "MASS",
               "tool": "jarl",
-              "mean_ms": 18.9814,
-              "stddev_ms": 0.9256,
-              "min_ms": 17.1902,
-              "max_ms": 21.4288
+              "mean_ms": 22.6814,
+              "stddev_ms": 1.3555,
+              "min_ms": 19.747,
+              "max_ms": 26.8025
             },
             {
               "document": "MASS",
               "tool": "lintr",
-              "mean_ms": 6837.9611,
-              "stddev_ms": 51.4358,
-              "min_ms": 6790.6173,
-              "max_ms": 6892.6904
+              "mean_ms": 7021.7318,
+              "stddev_ms": 41.9021,
+              "min_ms": 6985.1169,
+              "max_ms": 7067.4308
             }
           ]
         }
-      ]
+      ],
+      "meta": {
+        "generated_at": "2026-12-07T21:23:40Z",
+        "host": {
+          "os": "linux",
+          "arch": "x86_64",
+          "cpu": "AMD Ryzen 7 8700G w/ Radeon 780M Graphics"
+        },
+        "backend": "hyperfine",
+        "min_runs": 3,
+        "tools": {
+          "arity": {
+            "version": "0.32.0"
+          },
+          "air": {
+            "version": "0.13.0"
+          },
+          "jarl": {
+            "version": "0.7.1"
+          },
+          "styler": {
+            "version": "1.11.0"
+          },
+          "lintr": {
+            "version": "3.4.0"
+          }
+        }
+      }
     }
   ],
   "lsp": {
     "schema_version": 1,
     "meta": {
-      "generated_at": "2026-12-03T19:34:00.586007+00:00",
+      "generated_at": "2026-12-07T21:36:49.950727+00:00",
       "host": {
         "os": "Linux",
         "arch": "x86_64",
-        "cpu": "AMD Ryzen 9 7900 12-Core Processor",
-        "memory_gb": 61
+        "cpu": "AMD Ryzen 7 8700G w/ Radeon 780M Graphics",
+        "memory_gb": 30
       },
       "runs": 3,
       "quiet_seconds": 5,
-      "settle_timeout_seconds": 120,
+      "idle_cpu_percent": 12.0,
+      "settle_timeout_seconds": 300.0,
       "edit_count": 1000,
       "latency_runs": 20,
       "latency_warmups": 2,
@@ -463,40 +491,40 @@
             "readiness": "diagnostics-requests-and-cpu",
             "milestones": {
               "baseline": {
-                "rss_mb": 28.0,
-                "pss_mb": 26.5,
+                "rss_mb": 25.8,
+                "pss_mb": 24.4,
                 "processes": 1
               },
               "settled": {
-                "rss_mb": 294.9,
-                "pss_mb": 293.1,
+                "rss_mb": 290.4,
+                "pss_mb": 288.9,
                 "processes": 1
               },
               "edited": {
-                "rss_mb": 283.8,
-                "pss_mb": 282.0,
+                "rss_mb": 180.3,
+                "pss_mb": 178.7,
                 "processes": 1
               },
               "peak": {
-                "rss_mb": 321.1,
-                "pss_mb": 319.4,
-                "processes": 5
+                "rss_mb": 316.0,
+                "pss_mb": 314.5,
+                "processes": 2
               }
             },
-            "init_seconds": 0.007803,
-            "workspace_ready_seconds": 0.153193,
-            "documents_ready_seconds": 0.181326,
-            "edit_work_seconds": 9.143501,
-            "baseline_seconds": 5.11,
-            "settled_seconds": 10.24,
-            "edit_seconds": 14.1,
-            "total_seconds": 24.8,
+            "init_seconds": 0.006749,
+            "workspace_ready_seconds": 0.158399,
+            "documents_ready_seconds": 0.327499,
+            "edit_work_seconds": 3.122095,
+            "baseline_seconds": 5.13,
+            "settled_seconds": 10.37,
+            "edit_seconds": 8.26,
+            "total_seconds": 18.95,
             "diagnostic_mode": "pull",
             "text_sync": "incremental",
             "diagnostics_published": 0,
             "diagnostic_requests": 6,
             "definition_requests": 1000,
-            "samples": 164,
+            "samples": 121,
             "request_latencies": [
               {
                 "key": "document_symbol",
@@ -505,8 +533,8 @@
                 "targets": 3,
                 "empty_results": 0,
                 "samples": 60,
-                "median_ms": 0.558,
-                "p95_ms": 0.811,
+                "median_ms": 0.42,
+                "p95_ms": 0.66,
                 "result_count_min": 66,
                 "result_count_median": 81.0,
                 "result_count_max": 120,
@@ -521,8 +549,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.267,
-                "p95_ms": 0.333,
+                "median_ms": 0.268,
+                "p95_ms": 0.372,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -537,17 +565,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.09,
-                "p95_ms": 0.098,
+                "median_ms": 0.066,
+                "p95_ms": 0.106,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               },
               {
                 "key": "references",
@@ -556,17 +584,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.09,
-                "p95_ms": 0.117,
+                "median_ms": 0.077,
+                "p95_ms": 0.112,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 335,
-                "payload_bytes_median": 335.0,
-                "payload_bytes_max": 335
+                "payload_bytes_min": 333,
+                "payload_bytes_median": 333.0,
+                "payload_bytes_max": 333
               },
               {
                 "key": "rename",
@@ -575,17 +603,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.091,
-                "p95_ms": 0.106,
+                "median_ms": 0.055,
+                "p95_ms": 0.078,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 317,
-                "payload_bytes_median": 317.0,
-                "payload_bytes_max": 317
+                "payload_bytes_min": 316,
+                "payload_bytes_median": 316.0,
+                "payload_bytes_max": 316
               },
               {
                 "key": "completion",
@@ -594,8 +622,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.111,
-                "p95_ms": 0.128,
+                "median_ms": 0.066,
+                "p95_ms": 0.125,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
@@ -610,8 +638,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 6.286,
-                "p95_ms": 6.486,
+                "median_ms": 3.427,
+                "p95_ms": 3.783,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -626,14 +654,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.112,
-                "p95_ms": 0.215,
+                "median_ms": 0.206,
+                "p95_ms": 0.398,
                 "result_count_min": 3,
                 "result_count_median": 3.0,
                 "result_count_max": 3,
-                "payload_bytes_min": 650,
-                "payload_bytes_median": 650.0,
-                "payload_bytes_max": 650
+                "payload_bytes_min": 647,
+                "payload_bytes_median": 647.0,
+                "payload_bytes_max": 647
               },
               {
                 "key": "folding_range",
@@ -642,8 +670,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.946,
-                "p95_ms": 1.204,
+                "median_ms": 1.03,
+                "p95_ms": 1.402,
                 "result_count_min": 98,
                 "result_count_median": 98.0,
                 "result_count_max": 98,
@@ -658,17 +686,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 1.614,
-                "p95_ms": 2.152,
+                "median_ms": 2.007,
+                "p95_ms": 2.451,
                 "result_count_min": 68,
                 "result_count_median": 68.0,
                 "result_count_max": 68,
                 "result_files_min": 3,
                 "result_files_median": 3.0,
                 "result_files_max": 3,
-                "payload_bytes_min": 12484,
-                "payload_bytes_median": 12484.0,
-                "payload_bytes_max": 12484
+                "payload_bytes_min": 12416,
+                "payload_bytes_median": 12416.0,
+                "payload_bytes_max": 12416
               },
               {
                 "key": "edit_definition",
@@ -678,17 +706,17 @@
                 "empty_results": 0,
                 "stale_responses": 0,
                 "samples": 1000,
-                "median_ms": 8.907,
-                "p95_ms": 10.508,
+                "median_ms": 3.065,
+                "p95_ms": 3.58,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               }
             ]
           },
@@ -698,40 +726,40 @@
             "readiness": "diagnostics-requests-and-cpu",
             "milestones": {
               "baseline": {
-                "rss_mb": 28.5,
-                "pss_mb": 27.0,
+                "rss_mb": 25.6,
+                "pss_mb": 24.1,
                 "processes": 1
               },
               "settled": {
-                "rss_mb": 282.9,
-                "pss_mb": 281.3,
+                "rss_mb": 280.5,
+                "pss_mb": 278.9,
                 "processes": 1
               },
               "edited": {
-                "rss_mb": 258.9,
-                "pss_mb": 257.3,
+                "rss_mb": 170.5,
+                "pss_mb": 168.9,
                 "processes": 1
               },
               "peak": {
-                "rss_mb": 293.6,
-                "pss_mb": 291.9,
+                "rss_mb": 312.5,
+                "pss_mb": 310.9,
                 "processes": 2
               }
             },
-            "init_seconds": 0.002361,
-            "workspace_ready_seconds": 0.152276,
-            "documents_ready_seconds": 0.338554,
-            "edit_work_seconds": 10.004789,
-            "baseline_seconds": 5.11,
-            "settled_seconds": 10.32,
-            "edit_seconds": 15.12,
-            "total_seconds": 25.92,
+            "init_seconds": 0.004272,
+            "workspace_ready_seconds": 0.157482,
+            "documents_ready_seconds": 0.332675,
+            "edit_work_seconds": 3.115156,
+            "baseline_seconds": 5.13,
+            "settled_seconds": 10.37,
+            "edit_seconds": 8.25,
+            "total_seconds": 18.94,
             "diagnostic_mode": "pull",
             "text_sync": "incremental",
             "diagnostics_published": 0,
             "diagnostic_requests": 6,
             "definition_requests": 1000,
-            "samples": 171,
+            "samples": 122,
             "request_latencies": [
               {
                 "key": "document_symbol",
@@ -740,8 +768,8 @@
                 "targets": 3,
                 "empty_results": 0,
                 "samples": 60,
-                "median_ms": 0.618,
-                "p95_ms": 1.442,
+                "median_ms": 0.429,
+                "p95_ms": 0.634,
                 "result_count_min": 66,
                 "result_count_median": 81.0,
                 "result_count_max": 120,
@@ -756,8 +784,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.21,
-                "p95_ms": 0.339,
+                "median_ms": 0.295,
+                "p95_ms": 0.43,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -772,17 +800,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.059,
-                "p95_ms": 0.07,
+                "median_ms": 0.077,
+                "p95_ms": 0.1,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               },
               {
                 "key": "references",
@@ -791,17 +819,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.053,
-                "p95_ms": 0.073,
+                "median_ms": 0.071,
+                "p95_ms": 0.109,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 335,
-                "payload_bytes_median": 335.0,
-                "payload_bytes_max": 335
+                "payload_bytes_min": 333,
+                "payload_bytes_median": 333.0,
+                "payload_bytes_max": 333
               },
               {
                 "key": "rename",
@@ -810,17 +838,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.056,
-                "p95_ms": 0.062,
+                "median_ms": 0.051,
+                "p95_ms": 0.064,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 317,
-                "payload_bytes_median": 317.0,
-                "payload_bytes_max": 317
+                "payload_bytes_min": 316,
+                "payload_bytes_median": 316.0,
+                "payload_bytes_max": 316
               },
               {
                 "key": "completion",
@@ -829,8 +857,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.08,
-                "p95_ms": 0.094,
+                "median_ms": 0.068,
+                "p95_ms": 0.091,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
@@ -845,8 +873,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 5.638,
-                "p95_ms": 13.774,
+                "median_ms": 3.492,
+                "p95_ms": 3.753,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -861,14 +889,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.102,
-                "p95_ms": 0.149,
+                "median_ms": 0.121,
+                "p95_ms": 0.315,
                 "result_count_min": 3,
                 "result_count_median": 3.0,
                 "result_count_max": 3,
-                "payload_bytes_min": 650,
-                "payload_bytes_median": 650.0,
-                "payload_bytes_max": 650
+                "payload_bytes_min": 647,
+                "payload_bytes_median": 647.0,
+                "payload_bytes_max": 647
               },
               {
                 "key": "folding_range",
@@ -877,8 +905,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.961,
-                "p95_ms": 3.267,
+                "median_ms": 1.164,
+                "p95_ms": 1.27,
                 "result_count_min": 98,
                 "result_count_median": 98.0,
                 "result_count_max": 98,
@@ -893,17 +921,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 1.323,
-                "p95_ms": 2.498,
+                "median_ms": 2.114,
+                "p95_ms": 2.313,
                 "result_count_min": 68,
                 "result_count_median": 68.0,
                 "result_count_max": 68,
                 "result_files_min": 3,
                 "result_files_median": 3.0,
                 "result_files_max": 3,
-                "payload_bytes_min": 12484,
-                "payload_bytes_median": 12484.0,
-                "payload_bytes_max": 12484
+                "payload_bytes_min": 12416,
+                "payload_bytes_median": 12416.0,
+                "payload_bytes_max": 12416
               },
               {
                 "key": "edit_definition",
@@ -913,17 +941,17 @@
                 "empty_results": 0,
                 "stale_responses": 0,
                 "samples": 1000,
-                "median_ms": 9.597,
-                "p95_ms": 11.787,
+                "median_ms": 3.071,
+                "p95_ms": 3.655,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               }
             ]
           },
@@ -933,40 +961,40 @@
             "readiness": "diagnostics-requests-and-cpu",
             "milestones": {
               "baseline": {
-                "rss_mb": 28.5,
-                "pss_mb": 27.0,
+                "rss_mb": 25.6,
+                "pss_mb": 24.1,
                 "processes": 1
               },
               "settled": {
-                "rss_mb": 274.9,
-                "pss_mb": 273.2,
+                "rss_mb": 274.5,
+                "pss_mb": 272.9,
                 "processes": 1
               },
               "edited": {
-                "rss_mb": 268.2,
-                "pss_mb": 266.5,
+                "rss_mb": 174.4,
+                "pss_mb": 172.8,
                 "processes": 1
               },
               "peak": {
-                "rss_mb": 321.9,
-                "pss_mb": 320.3,
+                "rss_mb": 341.5,
+                "pss_mb": 339.9,
                 "processes": 2
               }
             },
-            "init_seconds": 0.002126,
-            "workspace_ready_seconds": 0.152429,
-            "documents_ready_seconds": 0.18542,
-            "edit_work_seconds": 10.00633,
-            "baseline_seconds": 5.11,
-            "settled_seconds": 10.23,
-            "edit_seconds": 15.12,
-            "total_seconds": 25.82,
+            "init_seconds": 0.004125,
+            "workspace_ready_seconds": 0.159353,
+            "documents_ready_seconds": 0.336798,
+            "edit_work_seconds": 2.827503,
+            "baseline_seconds": 5.13,
+            "settled_seconds": 10.34,
+            "edit_seconds": 7.96,
+            "total_seconds": 18.61,
             "diagnostic_mode": "pull",
             "text_sync": "incremental",
             "diagnostics_published": 0,
             "diagnostic_requests": 6,
             "definition_requests": 1000,
-            "samples": 171,
+            "samples": 119,
             "request_latencies": [
               {
                 "key": "document_symbol",
@@ -975,8 +1003,8 @@
                 "targets": 3,
                 "empty_results": 0,
                 "samples": 60,
-                "median_ms": 0.675,
-                "p95_ms": 0.999,
+                "median_ms": 0.376,
+                "p95_ms": 0.6,
                 "result_count_min": 66,
                 "result_count_median": 81.0,
                 "result_count_max": 120,
@@ -991,8 +1019,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.244,
-                "p95_ms": 0.317,
+                "median_ms": 0.3,
+                "p95_ms": 0.362,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -1007,17 +1035,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.078,
-                "p95_ms": 0.091,
+                "median_ms": 0.062,
+                "p95_ms": 0.099,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               },
               {
                 "key": "references",
@@ -1026,17 +1054,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.078,
-                "p95_ms": 0.102,
+                "median_ms": 0.072,
+                "p95_ms": 0.094,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 335,
-                "payload_bytes_median": 335.0,
-                "payload_bytes_max": 335
+                "payload_bytes_min": 333,
+                "payload_bytes_median": 333.0,
+                "payload_bytes_max": 333
               },
               {
                 "key": "rename",
@@ -1045,17 +1073,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.076,
-                "p95_ms": 0.094,
+                "median_ms": 0.063,
+                "p95_ms": 0.1,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 317,
-                "payload_bytes_median": 317.0,
-                "payload_bytes_max": 317
+                "payload_bytes_min": 316,
+                "payload_bytes_median": 316.0,
+                "payload_bytes_max": 316
               },
               {
                 "key": "completion",
@@ -1064,8 +1092,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.102,
-                "p95_ms": 0.118,
+                "median_ms": 0.074,
+                "p95_ms": 0.091,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
@@ -1080,8 +1108,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 5.51,
-                "p95_ms": 8.324,
+                "median_ms": 3.33,
+                "p95_ms": 3.694,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -1096,14 +1124,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.129,
-                "p95_ms": 0.261,
+                "median_ms": 0.103,
+                "p95_ms": 0.301,
                 "result_count_min": 3,
                 "result_count_median": 3.0,
                 "result_count_max": 3,
-                "payload_bytes_min": 650,
-                "payload_bytes_median": 650.0,
-                "payload_bytes_max": 650
+                "payload_bytes_min": 647,
+                "payload_bytes_median": 647.0,
+                "payload_bytes_max": 647
               },
               {
                 "key": "folding_range",
@@ -1112,8 +1140,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 1.063,
-                "p95_ms": 1.361,
+                "median_ms": 1.03,
+                "p95_ms": 1.277,
                 "result_count_min": 98,
                 "result_count_median": 98.0,
                 "result_count_max": 98,
@@ -1128,17 +1156,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 1.73,
-                "p95_ms": 2.988,
+                "median_ms": 1.697,
+                "p95_ms": 2.175,
                 "result_count_min": 68,
                 "result_count_median": 68.0,
                 "result_count_max": 68,
                 "result_files_min": 3,
                 "result_files_median": 3.0,
                 "result_files_max": 3,
-                "payload_bytes_min": 12484,
-                "payload_bytes_median": 12484.0,
-                "payload_bytes_max": 12484
+                "payload_bytes_min": 12416,
+                "payload_bytes_median": 12416.0,
+                "payload_bytes_max": 12416
               },
               {
                 "key": "edit_definition",
@@ -1148,17 +1176,17 @@
                 "empty_results": 0,
                 "stale_responses": 0,
                 "samples": 1000,
-                "median_ms": 9.73,
-                "p95_ms": 11.809,
+                "median_ms": 2.657,
+                "p95_ms": 3.362,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               }
             ]
           }
@@ -1166,35 +1194,35 @@
         "aggregate": {
           "milestones": {
             "baseline": {
-              "rss_mb": 28.5,
-              "pss_mb": 27.0,
+              "rss_mb": 25.6,
+              "pss_mb": 24.1,
               "processes": 1
             },
             "settled": {
-              "rss_mb": 282.9,
-              "pss_mb": 281.3,
+              "rss_mb": 280.5,
+              "pss_mb": 278.9,
               "processes": 1
             },
             "edited": {
-              "rss_mb": 268.2,
-              "pss_mb": 266.5,
+              "rss_mb": 174.4,
+              "pss_mb": 172.8,
               "processes": 1
             },
             "peak": {
-              "rss_mb": 321.1,
-              "pss_mb": 319.4,
+              "rss_mb": 316.0,
+              "pss_mb": 314.5,
               "processes": 2
             }
           },
           "timings": {
-            "init_seconds": 0.002361,
-            "workspace_ready_seconds": 0.152429,
-            "documents_ready_seconds": 0.18542,
-            "edit_work_seconds": 10.004789,
-            "baseline_seconds": 5.11,
-            "settled_seconds": 10.24,
-            "edit_seconds": 15.12,
-            "total_seconds": 25.82
+            "init_seconds": 0.004272,
+            "workspace_ready_seconds": 0.158399,
+            "documents_ready_seconds": 0.332675,
+            "edit_work_seconds": 3.115156,
+            "baseline_seconds": 5.13,
+            "settled_seconds": 10.37,
+            "edit_seconds": 8.25,
+            "total_seconds": 18.94
           },
           "request_latencies": [
             {
@@ -1205,8 +1233,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 180,
-              "median_ms": 0.646,
-              "p95_ms": 0.985,
+              "median_ms": 0.408,
+              "p95_ms": 0.641,
               "result_count_min": 66,
               "result_count_median": 81.0,
               "result_count_max": 120,
@@ -1222,8 +1250,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.243,
-              "p95_ms": 0.339,
+              "median_ms": 0.294,
+              "p95_ms": 0.396,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
@@ -1239,17 +1267,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.078,
-              "p95_ms": 0.098,
+              "median_ms": 0.065,
+              "p95_ms": 0.106,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 166,
-              "payload_bytes_median": 166.0,
-              "payload_bytes_max": 166
+              "payload_bytes_min": 165,
+              "payload_bytes_median": 165.0,
+              "payload_bytes_max": 165
             },
             {
               "key": "references",
@@ -1259,17 +1287,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.077,
-              "p95_ms": 0.115,
+              "median_ms": 0.073,
+              "p95_ms": 0.109,
               "result_count_min": 2,
               "result_count_median": 2.0,
               "result_count_max": 2,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 335,
-              "payload_bytes_median": 335.0,
-              "payload_bytes_max": 335
+              "payload_bytes_min": 333,
+              "payload_bytes_median": 333.0,
+              "payload_bytes_max": 333
             },
             {
               "key": "rename",
@@ -1279,17 +1307,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.076,
-              "p95_ms": 0.098,
+              "median_ms": 0.055,
+              "p95_ms": 0.085,
               "result_count_min": 2,
               "result_count_median": 2.0,
               "result_count_max": 2,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 317,
-              "payload_bytes_median": 317.0,
-              "payload_bytes_max": 317
+              "payload_bytes_min": 316,
+              "payload_bytes_median": 316.0,
+              "payload_bytes_max": 316
             },
             {
               "key": "completion",
@@ -1299,8 +1327,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.102,
-              "p95_ms": 0.121,
+              "median_ms": 0.068,
+              "p95_ms": 0.096,
               "result_count_min": 2,
               "result_count_median": 2.0,
               "result_count_max": 2,
@@ -1316,8 +1344,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 5.879,
-              "p95_ms": 10.984,
+              "median_ms": 3.4,
+              "p95_ms": 3.783,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
@@ -1333,14 +1361,14 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.114,
-              "p95_ms": 0.24,
+              "median_ms": 0.138,
+              "p95_ms": 0.364,
               "result_count_min": 3,
               "result_count_median": 3.0,
               "result_count_max": 3,
-              "payload_bytes_min": 650,
-              "payload_bytes_median": 650.0,
-              "payload_bytes_max": 650
+              "payload_bytes_min": 647,
+              "payload_bytes_median": 647.0,
+              "payload_bytes_max": 647
             },
             {
               "key": "folding_range",
@@ -1350,8 +1378,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.98,
-              "p95_ms": 2.368,
+              "median_ms": 1.103,
+              "p95_ms": 1.349,
               "result_count_min": 98,
               "result_count_median": 98.0,
               "result_count_max": 98,
@@ -1367,17 +1395,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 1.574,
-              "p95_ms": 2.498,
+              "median_ms": 1.982,
+              "p95_ms": 2.395,
               "result_count_min": 68,
               "result_count_median": 68.0,
               "result_count_max": 68,
               "result_files_min": 3,
               "result_files_median": 3.0,
               "result_files_max": 3,
-              "payload_bytes_min": 12484,
-              "payload_bytes_median": 12484.0,
-              "payload_bytes_max": 12484
+              "payload_bytes_min": 12416,
+              "payload_bytes_median": 12416.0,
+              "payload_bytes_max": 12416
             },
             {
               "key": "edit_definition",
@@ -1387,20 +1415,20 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 3000,
-              "median_ms": 9.475,
-              "p95_ms": 11.558,
+              "median_ms": 2.964,
+              "p95_ms": 3.56,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 166,
-              "payload_bytes_median": 166.0,
-              "payload_bytes_max": 166
+              "payload_bytes_min": 165,
+              "payload_bytes_median": 165.0,
+              "payload_bytes_max": 165
             }
           ],
-          "samples": 171
+          "samples": 121
         }
       },
       {
@@ -1423,40 +1451,40 @@
             "readiness": "diagnostics-requests-and-cpu",
             "milestones": {
               "baseline": {
-                "rss_mb": 800.7,
+                "rss_mb": 797.2,
                 "pss_mb": 695.5,
                 "processes": 6
               },
               "settled": {
-                "rss_mb": 1114.4,
-                "pss_mb": 986.9,
+                "rss_mb": 1109.5,
+                "pss_mb": 986.1,
                 "processes": 7
               },
               "edited": {
-                "rss_mb": 1400.2,
-                "pss_mb": 1272.6,
+                "rss_mb": 1396.3,
+                "pss_mb": 1272.9,
                 "processes": 7
               },
               "peak": {
-                "rss_mb": 1400.2,
-                "pss_mb": 1272.7,
+                "rss_mb": 1396.3,
+                "pss_mb": 1272.9,
                 "processes": 10
               }
             },
-            "init_seconds": 0.888993,
-            "workspace_ready_seconds": 4.90584,
-            "documents_ready_seconds": 3.376291,
-            "edit_work_seconds": 38.019072,
-            "baseline_seconds": 9.9,
-            "settled_seconds": 18.29,
-            "edit_seconds": 67.81,
-            "total_seconds": 86.97,
+            "init_seconds": 0.781446,
+            "workspace_ready_seconds": 4.522036,
+            "documents_ready_seconds": 1.874109,
+            "edit_work_seconds": 32.158735,
+            "baseline_seconds": 9.52,
+            "settled_seconds": 16.34,
+            "edit_seconds": 38.33,
+            "total_seconds": 55.56,
             "diagnostic_mode": "push",
             "text_sync": "incremental",
             "diagnostics_published": 6,
             "diagnostic_requests": 0,
-            "definition_requests": 1018,
-            "samples": 515,
+            "definition_requests": 1016,
+            "samples": 319,
             "request_latencies": [
               {
                 "key": "document_symbol",
@@ -1465,8 +1493,8 @@
                 "targets": 3,
                 "empty_results": 0,
                 "samples": 60,
-                "median_ms": 0.586,
-                "p95_ms": 0.681,
+                "median_ms": 0.488,
+                "p95_ms": 0.575,
                 "result_count_min": 6,
                 "result_count_median": 13.0,
                 "result_count_max": 17,
@@ -1481,8 +1509,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 4.912,
-                "p95_ms": 5.366,
+                "median_ms": 4.611,
+                "p95_ms": 6.922,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -1497,17 +1525,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 1.02,
-                "p95_ms": 1.201,
+                "median_ms": 1.019,
+                "p95_ms": 1.064,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               },
               {
                 "key": "references",
@@ -1516,17 +1544,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.591,
-                "p95_ms": 2.894,
+                "median_ms": 2.695,
+                "p95_ms": 3.893,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 335,
-                "payload_bytes_median": 335.0,
-                "payload_bytes_max": 335
+                "payload_bytes_min": 333,
+                "payload_bytes_median": 333.0,
+                "payload_bytes_max": 333
               },
               {
                 "key": "rename",
@@ -1535,17 +1563,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.734,
-                "p95_ms": 3.178,
+                "median_ms": 2.387,
+                "p95_ms": 2.944,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 317,
-                "payload_bytes_median": 317.0,
-                "payload_bytes_max": 317
+                "payload_bytes_min": 316,
+                "payload_bytes_median": 316.0,
+                "payload_bytes_max": 316
               },
               {
                 "key": "completion",
@@ -1554,14 +1582,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 5.023,
-                "p95_ms": 5.322,
+                "median_ms": 4.597,
+                "p95_ms": 5.354,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
-                "payload_bytes_min": 500,
-                "payload_bytes_median": 500.0,
-                "payload_bytes_max": 500
+                "payload_bytes_min": 498,
+                "payload_bytes_median": 498.0,
+                "payload_bytes_max": 498
               },
               {
                 "key": "signature_help",
@@ -1570,8 +1598,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 6.12,
-                "p95_ms": 7.671,
+                "median_ms": 6.448,
+                "p95_ms": 7.612,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -1586,14 +1614,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 4.297,
-                "p95_ms": 7.597,
+                "median_ms": 4.552,
+                "p95_ms": 17.541,
                 "result_count_min": 3,
                 "result_count_median": 3.0,
                 "result_count_max": 3,
-                "payload_bytes_min": 647,
-                "payload_bytes_median": 647.0,
-                "payload_bytes_max": 647
+                "payload_bytes_min": 644,
+                "payload_bytes_median": 644.0,
+                "payload_bytes_max": 644
               },
               {
                 "key": "folding_range",
@@ -1602,8 +1630,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.512,
-                "p95_ms": 0.562,
+                "median_ms": 0.523,
+                "p95_ms": 0.583,
                 "result_count_min": 96,
                 "result_count_median": 96.0,
                 "result_count_max": 96,
@@ -1618,17 +1646,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.308,
-                "p95_ms": 2.571,
+                "median_ms": 2.331,
+                "p95_ms": 2.394,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 168,
-                "payload_bytes_median": 168.0,
-                "payload_bytes_max": 168
+                "payload_bytes_min": 167,
+                "payload_bytes_median": 167.0,
+                "payload_bytes_max": 167
               },
               {
                 "key": "edit_definition",
@@ -1636,19 +1664,19 @@
                 "method": "textDocument/definition",
                 "targets": 1,
                 "empty_results": 0,
-                "stale_responses": 18,
+                "stale_responses": 16,
                 "samples": 1000,
-                "median_ms": 31.035,
-                "p95_ms": 76.099,
+                "median_ms": 29.664,
+                "p95_ms": 39.258,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               }
             ]
           },
@@ -1658,40 +1686,40 @@
             "readiness": "diagnostics-requests-and-cpu",
             "milestones": {
               "baseline": {
-                "rss_mb": 801.0,
-                "pss_mb": 695.2,
+                "rss_mb": 797.3,
+                "pss_mb": 695.5,
                 "processes": 6
               },
               "settled": {
-                "rss_mb": 1111.5,
-                "pss_mb": 983.5,
+                "rss_mb": 1110.1,
+                "pss_mb": 986.4,
                 "processes": 7
               },
               "edited": {
-                "rss_mb": 1399.9,
-                "pss_mb": 1271.9,
+                "rss_mb": 1396.7,
+                "pss_mb": 1273.0,
                 "processes": 7
               },
               "peak": {
-                "rss_mb": 1399.9,
-                "pss_mb": 1271.9,
+                "rss_mb": 1396.7,
+                "pss_mb": 1273.0,
                 "processes": 10
               }
             },
-            "init_seconds": 1.491033,
-            "workspace_ready_seconds": 9.479841,
-            "documents_ready_seconds": 2.06929,
-            "edit_work_seconds": 39.045676,
-            "baseline_seconds": 14.56,
-            "settled_seconds": 21.7,
-            "edit_seconds": 45.57,
-            "total_seconds": 68.19,
+            "init_seconds": 0.776849,
+            "workspace_ready_seconds": 4.509574,
+            "documents_ready_seconds": 2.012878,
+            "edit_work_seconds": 32.392709,
+            "baseline_seconds": 9.52,
+            "settled_seconds": 16.52,
+            "edit_seconds": 38.72,
+            "total_seconds": 56.07,
             "diagnostic_mode": "push",
             "text_sync": "incremental",
             "diagnostics_published": 6,
             "diagnostic_requests": 0,
-            "definition_requests": 1018,
-            "samples": 407,
+            "definition_requests": 1017,
+            "samples": 323,
             "request_latencies": [
               {
                 "key": "document_symbol",
@@ -1700,8 +1728,8 @@
                 "targets": 3,
                 "empty_results": 0,
                 "samples": 60,
-                "median_ms": 0.539,
-                "p95_ms": 0.649,
+                "median_ms": 0.494,
+                "p95_ms": 0.601,
                 "result_count_min": 6,
                 "result_count_median": 13.0,
                 "result_count_max": 17,
@@ -1716,8 +1744,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 4.831,
-                "p95_ms": 6.373,
+                "median_ms": 4.796,
+                "p95_ms": 5.537,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -1732,17 +1760,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 1.041,
-                "p95_ms": 1.366,
+                "median_ms": 1.056,
+                "p95_ms": 1.458,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               },
               {
                 "key": "references",
@@ -1751,17 +1779,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.848,
-                "p95_ms": 3.706,
+                "median_ms": 2.268,
+                "p95_ms": 3.459,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 335,
-                "payload_bytes_median": 335.0,
-                "payload_bytes_max": 335
+                "payload_bytes_min": 333,
+                "payload_bytes_median": 333.0,
+                "payload_bytes_max": 333
               },
               {
                 "key": "rename",
@@ -1770,17 +1798,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.895,
-                "p95_ms": 3.216,
+                "median_ms": 2.452,
+                "p95_ms": 2.941,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 317,
-                "payload_bytes_median": 317.0,
-                "payload_bytes_max": 317
+                "payload_bytes_min": 316,
+                "payload_bytes_median": 316.0,
+                "payload_bytes_max": 316
               },
               {
                 "key": "completion",
@@ -1789,14 +1817,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 5.415,
-                "p95_ms": 6.171,
+                "median_ms": 4.61,
+                "p95_ms": 5.346,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
-                "payload_bytes_min": 500,
-                "payload_bytes_median": 500.0,
-                "payload_bytes_max": 500
+                "payload_bytes_min": 498,
+                "payload_bytes_median": 498.0,
+                "payload_bytes_max": 498
               },
               {
                 "key": "signature_help",
@@ -1805,8 +1833,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 7.42,
-                "p95_ms": 8.951,
+                "median_ms": 6.491,
+                "p95_ms": 7.152,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -1821,14 +1849,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 4.781,
-                "p95_ms": 9.53,
+                "median_ms": 4.338,
+                "p95_ms": 4.835,
                 "result_count_min": 3,
                 "result_count_median": 3.0,
                 "result_count_max": 3,
-                "payload_bytes_min": 647,
-                "payload_bytes_median": 647.0,
-                "payload_bytes_max": 647
+                "payload_bytes_min": 644,
+                "payload_bytes_median": 644.0,
+                "payload_bytes_max": 644
               },
               {
                 "key": "folding_range",
@@ -1837,8 +1865,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.519,
-                "p95_ms": 0.59,
+                "median_ms": 0.523,
+                "p95_ms": 0.599,
                 "result_count_min": 96,
                 "result_count_median": 96.0,
                 "result_count_max": 96,
@@ -1853,17 +1881,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.672,
-                "p95_ms": 3.037,
+                "median_ms": 2.302,
+                "p95_ms": 2.832,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 168,
-                "payload_bytes_median": 168.0,
-                "payload_bytes_max": 168
+                "payload_bytes_min": 167,
+                "payload_bytes_median": 167.0,
+                "payload_bytes_max": 167
               },
               {
                 "key": "edit_definition",
@@ -1871,19 +1899,19 @@
                 "method": "textDocument/definition",
                 "targets": 1,
                 "empty_results": 0,
-                "stale_responses": 18,
+                "stale_responses": 17,
                 "samples": 1000,
-                "median_ms": 35.196,
-                "p95_ms": 54.861,
+                "median_ms": 29.985,
+                "p95_ms": 39.526,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               }
             ]
           },
@@ -1893,40 +1921,40 @@
             "readiness": "diagnostics-requests-and-cpu",
             "milestones": {
               "baseline": {
-                "rss_mb": 801.0,
-                "pss_mb": 695.2,
+                "rss_mb": 797.5,
+                "pss_mb": 695.6,
                 "processes": 6
               },
               "settled": {
-                "rss_mb": 1105.5,
-                "pss_mb": 977.6,
+                "rss_mb": 1110.0,
+                "pss_mb": 986.3,
                 "processes": 7
               },
               "edited": {
-                "rss_mb": 1374.7,
-                "pss_mb": 1246.8,
+                "rss_mb": 1391.4,
+                "pss_mb": 1267.7,
                 "processes": 7
               },
               "peak": {
-                "rss_mb": 1374.7,
-                "pss_mb": 1246.8,
-                "processes": 11
+                "rss_mb": 1391.4,
+                "pss_mb": 1267.7,
+                "processes": 10
               }
             },
-            "init_seconds": 0.771578,
-            "workspace_ready_seconds": 5.049066,
-            "documents_ready_seconds": 2.508477,
-            "edit_work_seconds": 33.641112,
-            "baseline_seconds": 10.08,
-            "settled_seconds": 17.5,
-            "edit_seconds": 40.09,
-            "total_seconds": 58.48,
+            "init_seconds": 0.770961,
+            "workspace_ready_seconds": 4.511471,
+            "documents_ready_seconds": 1.874001,
+            "edit_work_seconds": 31.742466,
+            "baseline_seconds": 9.51,
+            "settled_seconds": 16.34,
+            "edit_seconds": 38.1,
+            "total_seconds": 55.25,
             "diagnostic_mode": "push",
             "text_sync": "incremental",
             "diagnostics_published": 6,
             "diagnostic_requests": 0,
-            "definition_requests": 1018,
-            "samples": 359,
+            "definition_requests": 1016,
+            "samples": 318,
             "request_latencies": [
               {
                 "key": "document_symbol",
@@ -1935,8 +1963,8 @@
                 "targets": 3,
                 "empty_results": 0,
                 "samples": 60,
-                "median_ms": 0.544,
-                "p95_ms": 0.731,
+                "median_ms": 0.474,
+                "p95_ms": 0.566,
                 "result_count_min": 6,
                 "result_count_median": 13.0,
                 "result_count_max": 17,
@@ -1951,8 +1979,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 5.402,
-                "p95_ms": 6.089,
+                "median_ms": 4.489,
+                "p95_ms": 6.16,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -1967,17 +1995,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 1.046,
-                "p95_ms": 1.16,
+                "median_ms": 0.996,
+                "p95_ms": 1.035,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               },
               {
                 "key": "references",
@@ -1986,17 +2014,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.769,
-                "p95_ms": 3.476,
+                "median_ms": 2.354,
+                "p95_ms": 3.535,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 335,
-                "payload_bytes_median": 335.0,
-                "payload_bytes_max": 335
+                "payload_bytes_min": 333,
+                "payload_bytes_median": 333.0,
+                "payload_bytes_max": 333
               },
               {
                 "key": "rename",
@@ -2005,17 +2033,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.89,
-                "p95_ms": 3.688,
+                "median_ms": 2.422,
+                "p95_ms": 2.915,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 317,
-                "payload_bytes_median": 317.0,
-                "payload_bytes_max": 317
+                "payload_bytes_min": 316,
+                "payload_bytes_median": 316.0,
+                "payload_bytes_max": 316
               },
               {
                 "key": "completion",
@@ -2024,14 +2052,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 5.287,
-                "p95_ms": 6.078,
+                "median_ms": 4.462,
+                "p95_ms": 5.608,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
-                "payload_bytes_min": 500,
-                "payload_bytes_median": 500.0,
-                "payload_bytes_max": 500
+                "payload_bytes_min": 498,
+                "payload_bytes_median": 498.0,
+                "payload_bytes_max": 498
               },
               {
                 "key": "signature_help",
@@ -2040,8 +2068,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 6.413,
-                "p95_ms": 11.537,
+                "median_ms": 6.385,
+                "p95_ms": 7.032,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -2056,14 +2084,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 4.488,
-                "p95_ms": 4.909,
+                "median_ms": 4.328,
+                "p95_ms": 8.28,
                 "result_count_min": 3,
                 "result_count_median": 3.0,
                 "result_count_max": 3,
-                "payload_bytes_min": 647,
-                "payload_bytes_median": 647.0,
-                "payload_bytes_max": 647
+                "payload_bytes_min": 644,
+                "payload_bytes_median": 644.0,
+                "payload_bytes_max": 644
               },
               {
                 "key": "folding_range",
@@ -2072,8 +2100,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.567,
-                "p95_ms": 0.933,
+                "median_ms": 0.511,
+                "p95_ms": 0.559,
                 "result_count_min": 96,
                 "result_count_median": 96.0,
                 "result_count_max": 96,
@@ -2088,17 +2116,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.273,
-                "p95_ms": 2.479,
+                "median_ms": 2.307,
+                "p95_ms": 2.407,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 168,
-                "payload_bytes_median": 168.0,
-                "payload_bytes_max": 168
+                "payload_bytes_min": 167,
+                "payload_bytes_median": 167.0,
+                "payload_bytes_max": 167
               },
               {
                 "key": "edit_definition",
@@ -2106,19 +2134,19 @@
                 "method": "textDocument/definition",
                 "targets": 1,
                 "empty_results": 0,
-                "stale_responses": 18,
+                "stale_responses": 16,
                 "samples": 1000,
-                "median_ms": 31.218,
-                "p95_ms": 42.12,
+                "median_ms": 29.267,
+                "p95_ms": 38.416,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 166,
-                "payload_bytes_median": 166.0,
-                "payload_bytes_max": 166
+                "payload_bytes_min": 165,
+                "payload_bytes_median": 165.0,
+                "payload_bytes_max": 165
               }
             ]
           }
@@ -2126,35 +2154,35 @@
         "aggregate": {
           "milestones": {
             "baseline": {
-              "rss_mb": 801.0,
-              "pss_mb": 695.2,
+              "rss_mb": 797.3,
+              "pss_mb": 695.5,
               "processes": 6
             },
             "settled": {
-              "rss_mb": 1111.5,
-              "pss_mb": 983.5,
+              "rss_mb": 1110.0,
+              "pss_mb": 986.3,
               "processes": 7
             },
             "edited": {
-              "rss_mb": 1399.9,
-              "pss_mb": 1271.9,
+              "rss_mb": 1396.3,
+              "pss_mb": 1272.9,
               "processes": 7
             },
             "peak": {
-              "rss_mb": 1399.9,
-              "pss_mb": 1271.9,
+              "rss_mb": 1396.3,
+              "pss_mb": 1272.9,
               "processes": 10
             }
           },
           "timings": {
-            "init_seconds": 0.888993,
-            "workspace_ready_seconds": 5.049066,
-            "documents_ready_seconds": 2.508477,
-            "edit_work_seconds": 38.019072,
-            "baseline_seconds": 10.08,
-            "settled_seconds": 18.29,
-            "edit_seconds": 45.57,
-            "total_seconds": 68.19
+            "init_seconds": 0.776849,
+            "workspace_ready_seconds": 4.511471,
+            "documents_ready_seconds": 1.874109,
+            "edit_work_seconds": 32.158735,
+            "baseline_seconds": 9.52,
+            "settled_seconds": 16.34,
+            "edit_seconds": 38.33,
+            "total_seconds": 55.56
           },
           "request_latencies": [
             {
@@ -2165,8 +2193,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 180,
-              "median_ms": 0.55,
-              "p95_ms": 0.71,
+              "median_ms": 0.488,
+              "p95_ms": 0.583,
               "result_count_min": 6,
               "result_count_median": 13.0,
               "result_count_max": 17,
@@ -2182,8 +2210,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 4.963,
-              "p95_ms": 6.373,
+              "median_ms": 4.592,
+              "p95_ms": 6.922,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
@@ -2199,17 +2227,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 1.044,
-              "p95_ms": 1.363,
+              "median_ms": 1.017,
+              "p95_ms": 1.383,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 166,
-              "payload_bytes_median": 166.0,
-              "payload_bytes_max": 166
+              "payload_bytes_min": 165,
+              "payload_bytes_median": 165.0,
+              "payload_bytes_max": 165
             },
             {
               "key": "references",
@@ -2219,17 +2247,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 2.716,
-              "p95_ms": 3.706,
+              "median_ms": 2.361,
+              "p95_ms": 3.893,
               "result_count_min": 2,
               "result_count_median": 2.0,
               "result_count_max": 2,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 335,
-              "payload_bytes_median": 335.0,
-              "payload_bytes_max": 335
+              "payload_bytes_min": 333,
+              "payload_bytes_median": 333.0,
+              "payload_bytes_max": 333
             },
             {
               "key": "rename",
@@ -2239,17 +2267,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 2.827,
-              "p95_ms": 3.482,
+              "median_ms": 2.417,
+              "p95_ms": 2.944,
               "result_count_min": 2,
               "result_count_median": 2.0,
               "result_count_max": 2,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 317,
-              "payload_bytes_median": 317.0,
-              "payload_bytes_max": 317
+              "payload_bytes_min": 316,
+              "payload_bytes_median": 316.0,
+              "payload_bytes_max": 316
             },
             {
               "key": "completion",
@@ -2259,14 +2287,14 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 5.256,
-              "p95_ms": 6.171,
+              "median_ms": 4.579,
+              "p95_ms": 5.608,
               "result_count_min": 2,
               "result_count_median": 2.0,
               "result_count_max": 2,
-              "payload_bytes_min": 500,
-              "payload_bytes_median": 500.0,
-              "payload_bytes_max": 500
+              "payload_bytes_min": 498,
+              "payload_bytes_median": 498.0,
+              "payload_bytes_max": 498
             },
             {
               "key": "signature_help",
@@ -2276,8 +2304,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 6.951,
-              "p95_ms": 10.047,
+              "median_ms": 6.479,
+              "p95_ms": 7.612,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
@@ -2293,14 +2321,14 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 4.513,
-              "p95_ms": 8.441,
+              "median_ms": 4.368,
+              "p95_ms": 8.28,
               "result_count_min": 3,
               "result_count_median": 3.0,
               "result_count_max": 3,
-              "payload_bytes_min": 647,
-              "payload_bytes_median": 647.0,
-              "payload_bytes_max": 647
+              "payload_bytes_min": 644,
+              "payload_bytes_median": 644.0,
+              "payload_bytes_max": 644
             },
             {
               "key": "folding_range",
@@ -2310,8 +2338,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.528,
-              "p95_ms": 0.68,
+              "median_ms": 0.521,
+              "p95_ms": 0.583,
               "result_count_min": 96,
               "result_count_median": 96.0,
               "result_count_max": 96,
@@ -2327,17 +2355,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 2.35,
-              "p95_ms": 2.894,
+              "median_ms": 2.308,
+              "p95_ms": 2.786,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 168,
-              "payload_bytes_median": 168.0,
-              "payload_bytes_max": 168
+              "payload_bytes_min": 167,
+              "payload_bytes_median": 167.0,
+              "payload_bytes_max": 167
             },
             {
               "key": "edit_definition",
@@ -2345,22 +2373,22 @@
               "method": "textDocument/definition",
               "targets": 1,
               "empty_results": 0,
-              "stale_responses": 54,
+              "stale_responses": 49,
               "samples": 3000,
-              "median_ms": 32.359,
-              "p95_ms": 61.481,
+              "median_ms": 29.653,
+              "p95_ms": 39.125,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 166,
-              "payload_bytes_median": 166.0,
-              "payload_bytes_max": 166
+              "payload_bytes_min": 165,
+              "payload_bytes_median": 165.0,
+              "payload_bytes_max": 165
             }
           ],
-          "samples": 407
+          "samples": 319
         }
       },
       {
@@ -2384,7 +2412,6 @@
           "version": "R version 4.6.1 (2026-06-24)",
           "home": "/nix/store/ci6snpak5kzrs1d6a6jiyv1radih4mbn-R-4.6.1/lib/R",
           "library_paths": [
-            "/home/jola/R/x86_64-pc-linux-gnu-library/4.6",
             "/nix/store/wfdhm2yhrpdb5j95j6mkd2pwbbbjz997-r-boot-1.3-32/library",
             "/nix/store/di7ds3lx7nv13cfyhc5j1xpb0i8a54qa-r-class-7.3-24/library",
             "/nix/store/p9bpxfrbnync27g1c7bii7svqm96v8a5-r-cluster-2.1.8.3/library",
@@ -2463,40 +2490,40 @@
             "readiness": "requests-and-cpu",
             "milestones": {
               "baseline": {
-                "rss_mb": 119.7,
-                "pss_mb": 115.3,
+                "rss_mb": 118.9,
+                "pss_mb": 115.7,
                 "processes": 1
               },
               "settled": {
-                "rss_mb": 125.0,
-                "pss_mb": 120.5,
+                "rss_mb": 122.8,
+                "pss_mb": 119.6,
                 "processes": 1
               },
               "edited": {
-                "rss_mb": 231.7,
-                "pss_mb": 227.2,
+                "rss_mb": 228.8,
+                "pss_mb": 225.6,
                 "processes": 1
               },
               "peak": {
-                "rss_mb": 231.7,
-                "pss_mb": 227.2,
+                "rss_mb": 228.8,
+                "pss_mb": 225.6,
                 "processes": 1
               }
             },
-            "init_seconds": 0.686311,
-            "workspace_ready_seconds": 0.766668,
-            "documents_ready_seconds": 0.13573,
-            "edit_work_seconds": 4.912834,
-            "baseline_seconds": 5.64,
-            "settled_seconds": 10.77,
-            "edit_seconds": 9.87,
-            "total_seconds": 23.26,
+            "init_seconds": 0.710822,
+            "workspace_ready_seconds": 0.800722,
+            "documents_ready_seconds": 0.161602,
+            "edit_work_seconds": 3.816281,
+            "baseline_seconds": 5.83,
+            "settled_seconds": 10.99,
+            "edit_seconds": 8.79,
+            "total_seconds": 22.13,
             "diagnostic_mode": "push",
             "text_sync": "incremental",
             "diagnostics_published": 4,
             "diagnostic_requests": 0,
             "definition_requests": 1000,
-            "samples": 152,
+            "samples": 141,
             "request_latencies": [
               {
                 "key": "document_symbol",
@@ -2505,8 +2532,8 @@
                 "targets": 3,
                 "empty_results": 0,
                 "samples": 60,
-                "median_ms": 0.451,
-                "p95_ms": 0.589,
+                "median_ms": 0.432,
+                "p95_ms": 0.557,
                 "result_count_min": 6,
                 "result_count_median": 13.0,
                 "result_count_max": 18,
@@ -2521,8 +2548,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 12.884,
-                "p95_ms": 14.546,
+                "median_ms": 11.059,
+                "p95_ms": 11.836,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -2537,17 +2564,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.126,
-                "p95_ms": 0.17,
+                "median_ms": 0.086,
+                "p95_ms": 0.285,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 274,
-                "payload_bytes_median": 274.0,
-                "payload_bytes_max": 274
+                "payload_bytes_min": 273,
+                "payload_bytes_median": 273.0,
+                "payload_bytes_max": 273
               },
               {
                 "key": "references",
@@ -2556,17 +2583,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.199,
-                "p95_ms": 0.218,
+                "median_ms": 0.167,
+                "p95_ms": 0.177,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 335,
-                "payload_bytes_median": 335.0,
-                "payload_bytes_max": 335
+                "payload_bytes_min": 333,
+                "payload_bytes_median": 333.0,
+                "payload_bytes_max": 333
               },
               {
                 "key": "rename",
@@ -2575,17 +2602,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.199,
-                "p95_ms": 0.324,
+                "median_ms": 0.172,
+                "p95_ms": 0.196,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
                 "result_count_max": 2,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 317,
-                "payload_bytes_median": 317.0,
-                "payload_bytes_max": 317
+                "payload_bytes_min": 316,
+                "payload_bytes_median": 316.0,
+                "payload_bytes_max": 316
               },
               {
                 "key": "completion",
@@ -2594,14 +2621,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 29.253,
-                "p95_ms": 32.473,
-                "result_count_min": 2607,
-                "result_count_median": 2607.0,
-                "result_count_max": 2607,
-                "payload_bytes_min": 711090,
-                "payload_bytes_median": 711090.0,
-                "payload_bytes_max": 711090
+                "median_ms": 23.545,
+                "p95_ms": 27.051,
+                "result_count_min": 2604,
+                "result_count_median": 2604.0,
+                "result_count_max": 2604,
+                "payload_bytes_min": 710354,
+                "payload_bytes_median": 710354.0,
+                "payload_bytes_max": 710354
               },
               {
                 "key": "signature_help",
@@ -2610,8 +2637,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 11.541,
-                "p95_ms": 24.543,
+                "median_ms": 10.643,
+                "p95_ms": 27.756,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -2626,14 +2653,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.117,
-                "p95_ms": 0.199,
+                "median_ms": 0.139,
+                "p95_ms": 0.273,
                 "result_count_min": 3,
                 "result_count_median": 3.0,
                 "result_count_max": 3,
-                "payload_bytes_min": 650,
-                "payload_bytes_median": 650.0,
-                "payload_bytes_max": 650
+                "payload_bytes_min": 647,
+                "payload_bytes_median": 647.0,
+                "payload_bytes_max": 647
               },
               {
                 "key": "folding_range",
@@ -2642,8 +2669,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 39.551,
-                "p95_ms": 41.394,
+                "median_ms": 39.049,
+                "p95_ms": 39.254,
                 "result_count_min": 93,
                 "result_count_median": 93.0,
                 "result_count_max": 93,
@@ -2658,17 +2685,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.407,
-                "p95_ms": 2.741,
+                "median_ms": 2.341,
+                "p95_ms": 2.585,
                 "result_count_min": 65,
                 "result_count_median": 65.0,
                 "result_count_max": 65,
                 "result_files_min": 2,
                 "result_files_median": 2.0,
                 "result_files_max": 2,
-                "payload_bytes_min": 11996,
-                "payload_bytes_median": 11996.0,
-                "payload_bytes_max": 11996
+                "payload_bytes_min": 11931,
+                "payload_bytes_median": 11931.0,
+                "payload_bytes_max": 11931
               },
               {
                 "key": "edit_definition",
@@ -2678,17 +2705,17 @@
                 "empty_results": 0,
                 "stale_responses": 0,
                 "samples": 1000,
-                "median_ms": 4.709,
-                "p95_ms": 6.321,
+                "median_ms": 3.737,
+                "p95_ms": 4.216,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 274,
-                "payload_bytes_median": 274.0,
-                "payload_bytes_max": 274
+                "payload_bytes_min": 273,
+                "payload_bytes_median": 273.0,
+                "payload_bytes_max": 273
               }
             ]
           },
@@ -2698,40 +2725,40 @@
             "readiness": "requests-and-cpu",
             "milestones": {
               "baseline": {
-                "rss_mb": 120.1,
-                "pss_mb": 115.7,
+                "rss_mb": 119.2,
+                "pss_mb": 116.1,
                 "processes": 1
               },
               "settled": {
-                "rss_mb": 125.3,
-                "pss_mb": 120.8,
+                "rss_mb": 123.1,
+                "pss_mb": 119.9,
                 "processes": 1
               },
               "edited": {
-                "rss_mb": 232.1,
-                "pss_mb": 227.6,
+                "rss_mb": 229.0,
+                "pss_mb": 225.7,
                 "processes": 1
               },
               "peak": {
-                "rss_mb": 232.1,
-                "pss_mb": 227.6,
+                "rss_mb": 229.0,
+                "pss_mb": 225.7,
                 "processes": 2
               }
             },
-            "init_seconds": 0.591501,
-            "workspace_ready_seconds": 0.608378,
-            "documents_ready_seconds": 0.08946,
-            "edit_work_seconds": 4.35815,
-            "baseline_seconds": 5.54,
-            "settled_seconds": 10.52,
-            "edit_seconds": 9.31,
-            "total_seconds": 22.25,
+            "init_seconds": 0.602641,
+            "workspace_ready_seconds": 0.624944,
+            "documents_ready_seconds": 0.093713,
+            "edit_work_seconds": 3.697127,
+            "baseline_seconds": 5.58,
+            "settled_seconds": 10.72,
+            "edit_seconds": 8.82,
+            "total_seconds": 21.88,
             "diagnostic_mode": "push",
             "text_sync": "incremental",
             "diagnostics_published": 4,
             "diagnostic_requests": 0,
             "definition_requests": 1000,
-            "samples": 146,
+            "samples": 139,
             "request_latencies": [
               {
                 "key": "document_symbol",
@@ -2740,8 +2767,8 @@
                 "targets": 3,
                 "empty_results": 0,
                 "samples": 60,
-                "median_ms": 0.423,
-                "p95_ms": 0.534,
+                "median_ms": 0.476,
+                "p95_ms": 0.612,
                 "result_count_min": 6,
                 "result_count_median": 13.0,
                 "result_count_max": 18,
@@ -2756,8 +2783,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 12.944,
-                "p95_ms": 13.653,
+                "median_ms": 11.232,
+                "p95_ms": 11.976,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -2772,280 +2799,45 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 0.082,
-                "p95_ms": 0.101,
+                "median_ms": 0.104,
+                "p95_ms": 0.279,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 274,
-                "payload_bytes_median": 274.0,
-                "payload_bytes_max": 274
+                "payload_bytes_min": 273,
+                "payload_bytes_median": 273.0,
+                "payload_bytes_max": 273
               },
               {
                 "key": "references",
                 "label": "Find references",
                 "method": "textDocument/references",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 0.249,
+                "p95_ms": 0.389,
+                "result_count_min": 2,
+                "result_count_median": 2.0,
+                "result_count_max": 2,
+                "result_files_min": 1,
+                "result_files_median": 1.0,
+                "result_files_max": 1,
+                "payload_bytes_min": 333,
+                "payload_bytes_median": 333.0,
+                "payload_bytes_max": 333
+              },
+              {
+                "key": "rename",
+                "label": "Rename",
+                "method": "textDocument/rename",
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
                 "median_ms": 0.184,
-                "p95_ms": 0.203,
-                "result_count_min": 2,
-                "result_count_median": 2.0,
-                "result_count_max": 2,
-                "result_files_min": 1,
-                "result_files_median": 1.0,
-                "result_files_max": 1,
-                "payload_bytes_min": 335,
-                "payload_bytes_median": 335.0,
-                "payload_bytes_max": 335
-              },
-              {
-                "key": "rename",
-                "label": "Rename",
-                "method": "textDocument/rename",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 0.195,
-                "p95_ms": 0.211,
-                "result_count_min": 2,
-                "result_count_median": 2.0,
-                "result_count_max": 2,
-                "result_files_min": 1,
-                "result_files_median": 1.0,
-                "result_files_max": 1,
-                "payload_bytes_min": 317,
-                "payload_bytes_median": 317.0,
-                "payload_bytes_max": 317
-              },
-              {
-                "key": "completion",
-                "label": "Completion",
-                "method": "textDocument/completion",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 25.67,
-                "p95_ms": 29.687,
-                "result_count_min": 2607,
-                "result_count_median": 2607.0,
-                "result_count_max": 2607,
-                "payload_bytes_min": 711090,
-                "payload_bytes_median": 711090.0,
-                "payload_bytes_max": 711090
-              },
-              {
-                "key": "signature_help",
-                "label": "Signature help",
-                "method": "textDocument/signatureHelp",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 9.89,
-                "p95_ms": 25.605,
-                "result_count_min": 1,
-                "result_count_median": 1.0,
-                "result_count_max": 1,
-                "payload_bytes_min": 459,
-                "payload_bytes_median": 459.0,
-                "payload_bytes_max": 459
-              },
-              {
-                "key": "workspace_symbol",
-                "label": "Workspace symbols",
-                "method": "workspace/symbol",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 0.116,
-                "p95_ms": 0.158,
-                "result_count_min": 3,
-                "result_count_median": 3.0,
-                "result_count_max": 3,
-                "payload_bytes_min": 650,
-                "payload_bytes_median": 650.0,
-                "payload_bytes_max": 650
-              },
-              {
-                "key": "folding_range",
-                "label": "Folding ranges",
-                "method": "textDocument/foldingRange",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 38.675,
-                "p95_ms": 39.643,
-                "result_count_min": 93,
-                "result_count_median": 93.0,
-                "result_count_max": 93,
-                "payload_bytes_min": 6380,
-                "payload_bytes_median": 6380.0,
-                "payload_bytes_max": 6380
-              },
-              {
-                "key": "project_references",
-                "label": "Project references",
-                "method": "textDocument/references",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 2.253,
-                "p95_ms": 2.301,
-                "result_count_min": 65,
-                "result_count_median": 65.0,
-                "result_count_max": 65,
-                "result_files_min": 2,
-                "result_files_median": 2.0,
-                "result_files_max": 2,
-                "payload_bytes_min": 11996,
-                "payload_bytes_median": 11996.0,
-                "payload_bytes_max": 11996
-              },
-              {
-                "key": "edit_definition",
-                "label": "Edit to definition",
-                "method": "textDocument/definition",
-                "targets": 1,
-                "empty_results": 0,
-                "stale_responses": 0,
-                "samples": 1000,
-                "median_ms": 3.966,
-                "p95_ms": 5.896,
-                "result_count_min": 1,
-                "result_count_median": 1.0,
-                "result_count_max": 1,
-                "result_files_min": 1,
-                "result_files_median": 1.0,
-                "result_files_max": 1,
-                "payload_bytes_min": 274,
-                "payload_bytes_median": 274.0,
-                "payload_bytes_max": 274
-              }
-            ]
-          },
-          {
-            "run": 3,
-            "transport": "tcp (TCP_NODELAY, TCP_QUICKACK)",
-            "readiness": "requests-and-cpu",
-            "milestones": {
-              "baseline": {
-                "rss_mb": 120.3,
-                "pss_mb": 115.9,
-                "processes": 1
-              },
-              "settled": {
-                "rss_mb": 125.4,
-                "pss_mb": 120.9,
-                "processes": 1
-              },
-              "edited": {
-                "rss_mb": 232.2,
-                "pss_mb": 227.7,
-                "processes": 1
-              },
-              "peak": {
-                "rss_mb": 232.2,
-                "pss_mb": 227.7,
-                "processes": 2
-              }
-            },
-            "init_seconds": 0.580337,
-            "workspace_ready_seconds": 0.608694,
-            "documents_ready_seconds": 0.098967,
-            "edit_work_seconds": 4.060419,
-            "baseline_seconds": 5.53,
-            "settled_seconds": 10.66,
-            "edit_seconds": 9.02,
-            "total_seconds": 21.92,
-            "diagnostic_mode": "push",
-            "text_sync": "incremental",
-            "diagnostics_published": 4,
-            "diagnostic_requests": 0,
-            "definition_requests": 1000,
-            "samples": 144,
-            "request_latencies": [
-              {
-                "key": "document_symbol",
-                "label": "Document symbols",
-                "method": "textDocument/documentSymbol",
-                "targets": 3,
-                "empty_results": 0,
-                "samples": 60,
-                "median_ms": 0.407,
-                "p95_ms": 0.556,
-                "result_count_min": 6,
-                "result_count_median": 13.0,
-                "result_count_max": 18,
-                "payload_bytes_min": 2031,
-                "payload_bytes_median": 3756.0,
-                "payload_bytes_max": 5186
-              },
-              {
-                "key": "hover",
-                "label": "Hover",
-                "method": "textDocument/hover",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 9.703,
-                "p95_ms": 10.63,
-                "result_count_min": 1,
-                "result_count_median": 1.0,
-                "result_count_max": 1,
-                "payload_bytes_min": 1675,
-                "payload_bytes_median": 1675.0,
-                "payload_bytes_max": 1675
-              },
-              {
-                "key": "definition",
-                "label": "Go to definition",
-                "method": "textDocument/definition",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 0.114,
-                "p95_ms": 0.141,
-                "result_count_min": 1,
-                "result_count_median": 1.0,
-                "result_count_max": 1,
-                "result_files_min": 1,
-                "result_files_median": 1.0,
-                "result_files_max": 1,
-                "payload_bytes_min": 274,
-                "payload_bytes_median": 274.0,
-                "payload_bytes_max": 274
-              },
-              {
-                "key": "references",
-                "label": "Find references",
-                "method": "textDocument/references",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 0.18,
-                "p95_ms": 0.26,
-                "result_count_min": 2,
-                "result_count_median": 2.0,
-                "result_count_max": 2,
-                "result_files_min": 1,
-                "result_files_median": 1.0,
-                "result_files_max": 1,
-                "payload_bytes_min": 335,
-                "payload_bytes_median": 335.0,
-                "payload_bytes_max": 335
-              },
-              {
-                "key": "rename",
-                "label": "Rename",
-                "method": "textDocument/rename",
-                "targets": 1,
-                "empty_results": 0,
-                "samples": 20,
-                "median_ms": 0.182,
                 "p95_ms": 0.193,
                 "result_count_min": 2,
                 "result_count_median": 2.0,
@@ -3053,9 +2845,9 @@
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 317,
-                "payload_bytes_median": 317.0,
-                "payload_bytes_max": 317
+                "payload_bytes_min": 316,
+                "payload_bytes_median": 316.0,
+                "payload_bytes_max": 316
               },
               {
                 "key": "completion",
@@ -3064,14 +2856,14 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 23.749,
-                "p95_ms": 27.189,
-                "result_count_min": 2607,
-                "result_count_median": 2607.0,
-                "result_count_max": 2607,
-                "payload_bytes_min": 711090,
-                "payload_bytes_median": 711090.0,
-                "payload_bytes_max": 711090
+                "median_ms": 23.908,
+                "p95_ms": 24.851,
+                "result_count_min": 2604,
+                "result_count_median": 2604.0,
+                "result_count_max": 2604,
+                "payload_bytes_min": 710354,
+                "payload_bytes_median": 710354.0,
+                "payload_bytes_max": 710354
               },
               {
                 "key": "signature_help",
@@ -3080,8 +2872,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 9.412,
-                "p95_ms": 24.352,
+                "median_ms": 10.607,
+                "p95_ms": 21.562,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
@@ -3097,13 +2889,13 @@
                 "empty_results": 0,
                 "samples": 20,
                 "median_ms": 0.078,
-                "p95_ms": 0.101,
+                "p95_ms": 0.172,
                 "result_count_min": 3,
                 "result_count_median": 3.0,
                 "result_count_max": 3,
-                "payload_bytes_min": 650,
-                "payload_bytes_median": 650.0,
-                "payload_bytes_max": 650
+                "payload_bytes_min": 647,
+                "payload_bytes_median": 647.0,
+                "payload_bytes_max": 647
               },
               {
                 "key": "folding_range",
@@ -3112,8 +2904,8 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 37.8,
-                "p95_ms": 38.812,
+                "median_ms": 39.402,
+                "p95_ms": 40.129,
                 "result_count_min": 93,
                 "result_count_median": 93.0,
                 "result_count_max": 93,
@@ -3128,17 +2920,17 @@
                 "targets": 1,
                 "empty_results": 0,
                 "samples": 20,
-                "median_ms": 2.216,
-                "p95_ms": 2.496,
+                "median_ms": 2.462,
+                "p95_ms": 2.86,
                 "result_count_min": 65,
                 "result_count_median": 65.0,
                 "result_count_max": 65,
                 "result_files_min": 2,
                 "result_files_median": 2.0,
                 "result_files_max": 2,
-                "payload_bytes_min": 11996,
-                "payload_bytes_median": 11996.0,
-                "payload_bytes_max": 11996
+                "payload_bytes_min": 11931,
+                "payload_bytes_median": 11931.0,
+                "payload_bytes_max": 11931
               },
               {
                 "key": "edit_definition",
@@ -3148,17 +2940,252 @@
                 "empty_results": 0,
                 "stale_responses": 0,
                 "samples": 1000,
-                "median_ms": 3.775,
-                "p95_ms": 5.681,
+                "median_ms": 3.632,
+                "p95_ms": 3.938,
                 "result_count_min": 1,
                 "result_count_median": 1.0,
                 "result_count_max": 1,
                 "result_files_min": 1,
                 "result_files_median": 1.0,
                 "result_files_max": 1,
-                "payload_bytes_min": 274,
-                "payload_bytes_median": 274.0,
-                "payload_bytes_max": 274
+                "payload_bytes_min": 273,
+                "payload_bytes_median": 273.0,
+                "payload_bytes_max": 273
+              }
+            ]
+          },
+          {
+            "run": 3,
+            "transport": "tcp (TCP_NODELAY, TCP_QUICKACK)",
+            "readiness": "requests-and-cpu",
+            "milestones": {
+              "baseline": {
+                "rss_mb": 119.2,
+                "pss_mb": 115.9,
+                "processes": 1
+              },
+              "settled": {
+                "rss_mb": 123.0,
+                "pss_mb": 119.7,
+                "processes": 1
+              },
+              "edited": {
+                "rss_mb": 228.8,
+                "pss_mb": 225.5,
+                "processes": 1
+              },
+              "peak": {
+                "rss_mb": 228.8,
+                "pss_mb": 225.5,
+                "processes": 2
+              }
+            },
+            "init_seconds": 0.606542,
+            "workspace_ready_seconds": 0.6242,
+            "documents_ready_seconds": 0.101659,
+            "edit_work_seconds": 3.786282,
+            "baseline_seconds": 5.58,
+            "settled_seconds": 10.73,
+            "edit_seconds": 8.76,
+            "total_seconds": 21.81,
+            "diagnostic_mode": "push",
+            "text_sync": "incremental",
+            "diagnostics_published": 4,
+            "diagnostic_requests": 0,
+            "definition_requests": 1000,
+            "samples": 139,
+            "request_latencies": [
+              {
+                "key": "document_symbol",
+                "label": "Document symbols",
+                "method": "textDocument/documentSymbol",
+                "targets": 3,
+                "empty_results": 0,
+                "samples": 60,
+                "median_ms": 0.453,
+                "p95_ms": 0.579,
+                "result_count_min": 6,
+                "result_count_median": 13.0,
+                "result_count_max": 18,
+                "payload_bytes_min": 2031,
+                "payload_bytes_median": 3756.0,
+                "payload_bytes_max": 5186
+              },
+              {
+                "key": "hover",
+                "label": "Hover",
+                "method": "textDocument/hover",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 11.128,
+                "p95_ms": 11.674,
+                "result_count_min": 1,
+                "result_count_median": 1.0,
+                "result_count_max": 1,
+                "payload_bytes_min": 1675,
+                "payload_bytes_median": 1675.0,
+                "payload_bytes_max": 1675
+              },
+              {
+                "key": "definition",
+                "label": "Go to definition",
+                "method": "textDocument/definition",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 0.096,
+                "p95_ms": 0.25,
+                "result_count_min": 1,
+                "result_count_median": 1.0,
+                "result_count_max": 1,
+                "result_files_min": 1,
+                "result_files_median": 1.0,
+                "result_files_max": 1,
+                "payload_bytes_min": 273,
+                "payload_bytes_median": 273.0,
+                "payload_bytes_max": 273
+              },
+              {
+                "key": "references",
+                "label": "Find references",
+                "method": "textDocument/references",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 0.205,
+                "p95_ms": 0.22,
+                "result_count_min": 2,
+                "result_count_median": 2.0,
+                "result_count_max": 2,
+                "result_files_min": 1,
+                "result_files_median": 1.0,
+                "result_files_max": 1,
+                "payload_bytes_min": 333,
+                "payload_bytes_median": 333.0,
+                "payload_bytes_max": 333
+              },
+              {
+                "key": "rename",
+                "label": "Rename",
+                "method": "textDocument/rename",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 0.204,
+                "p95_ms": 0.219,
+                "result_count_min": 2,
+                "result_count_median": 2.0,
+                "result_count_max": 2,
+                "result_files_min": 1,
+                "result_files_median": 1.0,
+                "result_files_max": 1,
+                "payload_bytes_min": 316,
+                "payload_bytes_median": 316.0,
+                "payload_bytes_max": 316
+              },
+              {
+                "key": "completion",
+                "label": "Completion",
+                "method": "textDocument/completion",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 23.536,
+                "p95_ms": 28.344,
+                "result_count_min": 2604,
+                "result_count_median": 2604.0,
+                "result_count_max": 2604,
+                "payload_bytes_min": 710354,
+                "payload_bytes_median": 710354.0,
+                "payload_bytes_max": 710354
+              },
+              {
+                "key": "signature_help",
+                "label": "Signature help",
+                "method": "textDocument/signatureHelp",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 10.215,
+                "p95_ms": 21.399,
+                "result_count_min": 1,
+                "result_count_median": 1.0,
+                "result_count_max": 1,
+                "payload_bytes_min": 459,
+                "payload_bytes_median": 459.0,
+                "payload_bytes_max": 459
+              },
+              {
+                "key": "workspace_symbol",
+                "label": "Workspace symbols",
+                "method": "workspace/symbol",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 0.085,
+                "p95_ms": 0.175,
+                "result_count_min": 3,
+                "result_count_median": 3.0,
+                "result_count_max": 3,
+                "payload_bytes_min": 647,
+                "payload_bytes_median": 647.0,
+                "payload_bytes_max": 647
+              },
+              {
+                "key": "folding_range",
+                "label": "Folding ranges",
+                "method": "textDocument/foldingRange",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 38.545,
+                "p95_ms": 38.82,
+                "result_count_min": 93,
+                "result_count_median": 93.0,
+                "result_count_max": 93,
+                "payload_bytes_min": 6380,
+                "payload_bytes_median": 6380.0,
+                "payload_bytes_max": 6380
+              },
+              {
+                "key": "project_references",
+                "label": "Project references",
+                "method": "textDocument/references",
+                "targets": 1,
+                "empty_results": 0,
+                "samples": 20,
+                "median_ms": 2.44,
+                "p95_ms": 3.069,
+                "result_count_min": 65,
+                "result_count_median": 65.0,
+                "result_count_max": 65,
+                "result_files_min": 2,
+                "result_files_median": 2.0,
+                "result_files_max": 2,
+                "payload_bytes_min": 11931,
+                "payload_bytes_median": 11931.0,
+                "payload_bytes_max": 11931
+              },
+              {
+                "key": "edit_definition",
+                "label": "Edit to definition",
+                "method": "textDocument/definition",
+                "targets": 1,
+                "empty_results": 0,
+                "stale_responses": 0,
+                "samples": 1000,
+                "median_ms": 3.692,
+                "p95_ms": 4.273,
+                "result_count_min": 1,
+                "result_count_median": 1.0,
+                "result_count_max": 1,
+                "result_files_min": 1,
+                "result_files_median": 1.0,
+                "result_files_max": 1,
+                "payload_bytes_min": 273,
+                "payload_bytes_median": 273.0,
+                "payload_bytes_max": 273
               }
             ]
           }
@@ -3166,35 +3193,35 @@
         "aggregate": {
           "milestones": {
             "baseline": {
-              "rss_mb": 120.1,
-              "pss_mb": 115.7,
+              "rss_mb": 119.2,
+              "pss_mb": 115.9,
               "processes": 1
             },
             "settled": {
-              "rss_mb": 125.3,
-              "pss_mb": 120.8,
+              "rss_mb": 123.0,
+              "pss_mb": 119.7,
               "processes": 1
             },
             "edited": {
-              "rss_mb": 232.1,
-              "pss_mb": 227.6,
+              "rss_mb": 228.8,
+              "pss_mb": 225.6,
               "processes": 1
             },
             "peak": {
-              "rss_mb": 232.1,
-              "pss_mb": 227.6,
+              "rss_mb": 228.8,
+              "pss_mb": 225.6,
               "processes": 2
             }
           },
           "timings": {
-            "init_seconds": 0.591501,
-            "workspace_ready_seconds": 0.608694,
-            "documents_ready_seconds": 0.098967,
-            "edit_work_seconds": 4.35815,
-            "baseline_seconds": 5.54,
-            "settled_seconds": 10.66,
-            "edit_seconds": 9.31,
-            "total_seconds": 22.25
+            "init_seconds": 0.606542,
+            "workspace_ready_seconds": 0.624944,
+            "documents_ready_seconds": 0.101659,
+            "edit_work_seconds": 3.786282,
+            "baseline_seconds": 5.58,
+            "settled_seconds": 10.73,
+            "edit_seconds": 8.79,
+            "total_seconds": 21.88
           },
           "request_latencies": [
             {
@@ -3205,8 +3232,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 180,
-              "median_ms": 0.425,
-              "p95_ms": 0.58,
+              "median_ms": 0.455,
+              "p95_ms": 0.612,
               "result_count_min": 6,
               "result_count_median": 13.0,
               "result_count_max": 18,
@@ -3222,8 +3249,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 11.782,
-              "p95_ms": 13.947,
+              "median_ms": 11.115,
+              "p95_ms": 11.921,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
@@ -3239,17 +3266,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.11,
-              "p95_ms": 0.152,
+              "median_ms": 0.097,
+              "p95_ms": 0.285,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 274,
-              "payload_bytes_median": 274.0,
-              "payload_bytes_max": 274
+              "payload_bytes_min": 273,
+              "payload_bytes_median": 273.0,
+              "payload_bytes_max": 273
             },
             {
               "key": "references",
@@ -3259,17 +3286,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.187,
-              "p95_ms": 0.223,
+              "median_ms": 0.199,
+              "p95_ms": 0.369,
               "result_count_min": 2,
               "result_count_median": 2.0,
               "result_count_max": 2,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 335,
-              "payload_bytes_median": 335.0,
-              "payload_bytes_max": 335
+              "payload_bytes_min": 333,
+              "payload_bytes_median": 333.0,
+              "payload_bytes_max": 333
             },
             {
               "key": "rename",
@@ -3279,17 +3306,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.195,
-              "p95_ms": 0.221,
+              "median_ms": 0.184,
+              "p95_ms": 0.218,
               "result_count_min": 2,
               "result_count_median": 2.0,
               "result_count_max": 2,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 317,
-              "payload_bytes_median": 317.0,
-              "payload_bytes_max": 317
+              "payload_bytes_min": 316,
+              "payload_bytes_median": 316.0,
+              "payload_bytes_max": 316
             },
             {
               "key": "completion",
@@ -3299,14 +3326,14 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 25.979,
-              "p95_ms": 32.242,
-              "result_count_min": 2607,
-              "result_count_median": 2607.0,
-              "result_count_max": 2607,
-              "payload_bytes_min": 711090,
-              "payload_bytes_median": 711090.0,
-              "payload_bytes_max": 711090
+              "median_ms": 23.693,
+              "p95_ms": 27.051,
+              "result_count_min": 2604,
+              "result_count_median": 2604.0,
+              "result_count_max": 2604,
+              "payload_bytes_min": 710354,
+              "payload_bytes_median": 710354.0,
+              "payload_bytes_max": 710354
             },
             {
               "key": "signature_help",
@@ -3316,8 +3343,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 10.791,
-              "p95_ms": 25.605,
+              "median_ms": 10.46,
+              "p95_ms": 27.756,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
@@ -3333,14 +3360,14 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 0.111,
-              "p95_ms": 0.171,
+              "median_ms": 0.086,
+              "p95_ms": 0.221,
               "result_count_min": 3,
               "result_count_median": 3.0,
               "result_count_max": 3,
-              "payload_bytes_min": 650,
-              "payload_bytes_median": 650.0,
-              "payload_bytes_max": 650
+              "payload_bytes_min": 647,
+              "payload_bytes_median": 647.0,
+              "payload_bytes_max": 647
             },
             {
               "key": "folding_range",
@@ -3350,8 +3377,8 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 38.639,
-              "p95_ms": 40.192,
+              "median_ms": 39.056,
+              "p95_ms": 39.746,
               "result_count_min": 93,
               "result_count_median": 93.0,
               "result_count_max": 93,
@@ -3367,17 +3394,17 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 60,
-              "median_ms": 2.278,
-              "p95_ms": 2.604,
+              "median_ms": 2.45,
+              "p95_ms": 2.871,
               "result_count_min": 65,
               "result_count_median": 65.0,
               "result_count_max": 65,
               "result_files_min": 2,
               "result_files_median": 2.0,
               "result_files_max": 2,
-              "payload_bytes_min": 11996,
-              "payload_bytes_median": 11996.0,
-              "payload_bytes_max": 11996
+              "payload_bytes_min": 11931,
+              "payload_bytes_median": 11931.0,
+              "payload_bytes_max": 11931
             },
             {
               "key": "edit_definition",
@@ -3387,20 +3414,20 @@
               "empty_results": 0,
               "stale_responses": 0,
               "samples": 3000,
-              "median_ms": 4.016,
-              "p95_ms": 6.046,
+              "median_ms": 3.693,
+              "p95_ms": 4.168,
               "result_count_min": 1,
               "result_count_median": 1.0,
               "result_count_max": 1,
               "result_files_min": 1,
               "result_files_median": 1.0,
               "result_files_max": 1,
-              "payload_bytes_min": 274,
-              "payload_bytes_median": 274.0,
-              "payload_bytes_max": 274
+              "payload_bytes_min": 273,
+              "payload_bytes_median": 273.0,
+              "payload_bytes_max": 273
             }
           ],
-          "samples": 146
+          "samples": 139
         }
       }
     ]

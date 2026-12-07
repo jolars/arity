@@ -114,11 +114,14 @@ diagnostic sets, so its readiness check relies on document-symbol requests and
 CPU sampling. All servers answer a document-symbol request for each file.
 
 The runner samples process-tree CPU use every 150 ms and estimates readiness at
-the start of a five-second window below 5% of one CPU core. The time spent
-confirming the quiet period is excluded. The estimates can miss work that
-continues at low CPU usage. A failed request, required diagnostics that never
-arrive, an incorrect definition that persists, a disconnected server, or a
-settling timeout aborts the run before the artifact is replaced.
+the start of a five-second window below the configured share of one CPU core.
+The threshold defaults to 5%. If idle polling exceeds that threshold, use
+`--idle-cpu-percent` to set the threshold for all servers. The performance page
+reports the threshold used for its results. The time spent confirming the quiet
+period is excluded. The estimates can miss work that continues at low CPU usage.
+A failed request, required diagnostics that never arrive, an incorrect
+definition that persists, a disconnected server, or a settling timeout aborts
+the run before the artifact is replaced.
 
 ### Requests and edits
 

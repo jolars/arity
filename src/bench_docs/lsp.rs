@@ -29,6 +29,7 @@ struct Meta {
     latency_runs: usize,
     latency_warmups: usize,
     quiet_seconds: f64,
+    idle_cpu_percent: Option<f64>,
     sample_interval_seconds: f64,
 }
 
@@ -150,8 +151,10 @@ fn render(b: &Measurements) -> String {
     );
     let _ = writeln!(
         out,
-        "- **Settling**: {} seconds below 5% of one CPU core, sampled every {} seconds",
-        meta.quiet_seconds, meta.sample_interval_seconds
+        "- **Settling**: {} seconds below {}% of one CPU core, sampled every {} seconds",
+        meta.quiet_seconds,
+        meta.idle_cpu_percent.unwrap_or(5.0),
+        meta.sample_interval_seconds
     );
     out.push_str("\nOpened files: ");
     out.push_str(

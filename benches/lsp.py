@@ -43,7 +43,7 @@ from artifact import update_artifact
 from lsp_servers import ArkServer, StdioServer, ark_dependencies, r_runtime
 
 CLK_TCK = os.sysconf("SC_CLK_TCK")
-IDLE_CPU_FRACTION = 0.05
+IDLE_CPU_PERCENT = 5.0
 MILESTONES = ("baseline", "settled", "edited", "peak")
 SCHEMA_VERSION = 1
 SAMPLE_INTERVAL_SECONDS = 0.15
@@ -132,10 +132,13 @@ def sample_tree(root_pid):
 
 
 class Sampler(threading.Thread):
-    def __init__(self, pid, interval=SAMPLE_INTERVAL_SECONDS):
+    def __init__(
+        self, pid, interval=SAMPLE_INTERVAL_SECONDS, idle_cpu_percent=IDLE_CPU_PERCENT
+    ):
         super().__init__(daemon=True)
         self.pid = pid
         self.interval = interval
+        self.idle_cpu_fraction = idle_cpu_percent / 100
         self.stop_flag = threading.Event()
         self.samples = []
         self.peak_rss = 0
@@ -195,7 +198,7 @@ class Sampler(threading.Thread):
         if any(b[3] < a[3] or b[4] != a[4] for a, b in itertools.pairwise(window)):
             return None
         cpu_seconds = (window[-1][3] - window[0][3]) / CLK_TCK
-        if max(0, cpu_seconds) / span >= IDLE_CPU_FRACTION:
+        if max(0, cpu_seconds) / span >= self.idle_cpu_fraction:
             return None
         return window[0][0]
 
@@ -840,6 +843,7 @@ def run_session(
     ark_env=None,
     warm_only=False,
     selected=None,
+    idle_cpu_percent=IDLE_CPU_PERCENT,
 ):
     key, command = spec
     print(f"==> {key} (run {run_number})", flush=True)
@@ -860,7 +864,7 @@ def run_session(
                 )
             else:
                 server = StdioServer(command, str(project), env, str(stderr_path))
-            sampler = Sampler(server.proc.pid)
+            sampler = Sampler(server.proc.pid, idle_cpu_percent=idle_cpu_percent)
             sampler.start()
             client = Client(server, timeout=settle_timeout)
 
@@ -1240,6 +1244,7 @@ def compare_with_ark(args, project, arity, ark_spec, versions, runtime):
                     ark_env=runtime["env"],
                     warm_only=True,
                     selected=args.request,
+                    idle_cpu_percent=args.idle_cpu_percent,
                 )
             )
     summaries = {
@@ -1336,7 +1341,9 @@ def compare_arities(args):
                     str(stderr_path),
                 )
                 client = None
-                sampler = Sampler(server.proc.pid)
+                sampler = Sampler(
+                    server.proc.pid, idle_cpu_percent=args.idle_cpu_percent
+                )
                 sampler.start()
                 try:
                     client = Client(server, timeout)
@@ -1440,6 +1447,12 @@ def main():
     parser.add_argument("--settle-timeout", type=float, default=120)
     parser.add_argument("--quiet-seconds", type=float, default=5)
     parser.add_argument(
+        "--idle-cpu-percent",
+        type=float,
+        default=IDLE_CPU_PERCENT,
+        help="CPU use below this percentage of one core counts as quiet (default: 5)",
+    )
+    parser.add_argument(
         "--stderr-dir", type=Path, default=ROOT / "target/bench-lsp/logs"
     )
     args = parser.parse_args()
@@ -1459,6 +1472,8 @@ def main():
         parser.error(
             "--latency-runs must be positive and --latency-warmups nonnegative"
         )
+    if not 0 < args.idle_cpu_percent <= 100:
+        parser.error("--idle-cpu-percent must be greater than 0 and at most 100")
     if (
         args.quiet_seconds <= SAMPLE_INTERVAL_SECONDS * 2
         or args.settle_timeout <= args.quiet_seconds
@@ -1597,6 +1612,7 @@ def main():
                     args.latency_runs,
                     args.latency_warmups,
                     ark_env=runtime["env"] if runtime else None,
+                    idle_cpu_percent=args.idle_cpu_percent,
                 )
             )
             if session_index < args.runs * len(specs):
@@ -1640,6 +1656,7 @@ def main():
             "host": host_metadata(),
             "runs": args.runs,
             "quiet_seconds": args.quiet_seconds,
+            "idle_cpu_percent": args.idle_cpu_percent,
             "settle_timeout_seconds": args.settle_timeout,
             "edit_count": args.edits,
             "latency_runs": args.latency_runs,
