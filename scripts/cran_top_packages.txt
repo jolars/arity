@@ -147,6 +147,7 @@ curl
 data.table
 datawizard
 dbplyr
+dbscan
 deSolve
 deldir
 dendextend
@@ -315,6 +316,7 @@ magrittr
 mapproj
 maps
 markdown
+marquee
 mathjaxr
 matrixStats
 mclust
@@ -439,6 +441,7 @@ rex
 rgl
 rjson
 rlang
+rlist
 rmarkdown
 robustbase
 rootSolve
@@ -507,6 +510,7 @@ stars
 statmod
 stringdist
 stringi
+stringmagic
 stringr
 strucchange
 styler
