@@ -39,6 +39,19 @@ arity lint --output json .
 JSON diagnostics go to stdout, including `[]` when there are no findings.
 Human-readable diagnostics and informational messages go to stderr.
 
+Each JSON diagnostic has `rule`, `severity` (`Error`, `Warning`, `Info`, or
+`Hint`), `path`, `range`, and `message`. The `range` has `start` and `end`
+offsets. The `message` has `name`, `body`, and `suggestion`, which is `null`
+when there is no suggestion. Syntax errors use the rule ID `syntax-error`.
+
+When a diagnostic has a fix, `fix` contains the replacement `content`, its
+`start` and `end` offsets, `applicability` (`safe` or `unsafe`), and a
+`description`. Offsets count UTF-8 bytes from the start of the source. They are
+zero-based, and end offsets are exclusive.
+
+If a diagnostic has a path that cannot be encoded as UTF-8, Arity reports the
+serialization error on stderr, leaves stdout empty, and exits with status 2.
+
 ## Resolve script dependencies
 
 Arity follows literal `source()` and `sys.source()` calls between analyzed

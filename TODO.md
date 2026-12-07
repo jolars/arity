@@ -8,13 +8,12 @@
   implementation accessible to repository tests and tools. Direct Rust
   embedders to `arity-parser` and `arity-formatter`. Revisit a separate lint
   crate when a downstream consumer needs in-process linting.
-- [ ] Define `lint --output json` independently of the internal `Diagnostic`
+- [x] Define `lint --output json` independently of the internal `Diagnostic`
   type. Preserve the array, field names, severity casing, optional `fix`, and
   zero-based, end-exclusive UTF-8 byte ranges. Report serialization failures
-  on stderr with exit 2. A non-UTF-8 filename currently drops every finding
-  from stdout and leaves the process at exit 1. Add CLI fixtures for that case,
-  non-ASCII source, syntax errors, fixes, and a clean run. Use a new output mode
-  if a future format needs an incompatible shape.
+  on stderr with exit 2. Cover non-UTF-8 filenames, non-ASCII source, syntax
+  errors, fixes, and clean runs in CLI tests. Use a new output mode if a future
+  format needs an incompatible shape.
 - [ ] Honor `--config` and `--no-config` in `arity lsp`. The server currently
   accepts both flags and still loads the discovered project file. Test the
   overrides over stdio for formatting and linting.

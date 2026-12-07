@@ -4,9 +4,12 @@
 //! Anything less lets `--fix` delete a binding that `lint` deliberately never
 //! reported — silent data loss, not a formatting difference.
 
+use std::ffi::OsStr;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
+
+use serde_json::{Value, json};
 use tempfile::tempdir;
 
 const TEST_DESCRIPTION: &str = "Package: testpkg\n\
@@ -17,7 +20,7 @@ const TEST_DESCRIPTION: &str = "Package: testpkg\n\
      Maintainer: A B <a@b.com>\n\
      License: MIT\n";
 
-fn run_lint<const N: usize>(args: [&str; N]) -> std::process::Output {
+fn run_lint(args: impl IntoIterator<Item = impl AsRef<OsStr>>) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_arity"))
         .arg("lint")
         .args(args)
@@ -28,7 +31,7 @@ fn run_lint<const N: usize>(args: [&str; N]) -> std::process::Output {
         .expect("failed to run cli")
 }
 
-fn run_lint_stdin(args: &[&str], input: &str) -> std::process::Output {
+fn run_lint_stdin(args: &[impl AsRef<OsStr>], input: &str) -> std::process::Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_arity"))
         .arg("lint")
         .args(args)
@@ -156,6 +159,117 @@ fn json_stdin_findings_preserve_exit_code_and_routing() {
     assert_eq!(findings.as_array().unwrap().len(), 1);
     assert_eq!(findings[0]["rule"], "seq");
     assert!(output.stderr.is_empty(), "{output:?}");
+}
+
+#[test]
+fn json_findings_use_utf8_byte_ranges_and_include_fix_details() {
+    let output = run_lint_stdin(
+        &["--no-config", "--select", "seq", "--output", "json", "-"],
+        "# café\n1:length(é)\nseq(length(é))\n",
+    );
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let findings: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        findings,
+        json!([
+            {
+                "rule": "seq",
+                "severity": "Warning",
+                "path": "-",
+                "range": { "start": 8, "end": 20 },
+                "message": {
+                    "name": "seq",
+                    "body": "`1:length(é)` counts down (`1:0`) when the length is zero; `seq_along(é)` handles empty input",
+                    "suggestion": "Use `seq_along(é)`."
+                },
+                "fix": {
+                    "content": "seq_along(é)",
+                    "start": 8,
+                    "end": 20,
+                    "applicability": "safe",
+                    "description": "Replace `1:length(é)` with `seq_along(é)`"
+                }
+            },
+            {
+                "rule": "seq",
+                "severity": "Warning",
+                "path": "-",
+                "range": { "start": 21, "end": 36 },
+                "message": {
+                    "name": "seq",
+                    "body": "`seq(length(é))` counts down (`1:0`) when the length is zero; `seq_along(é)` handles empty input",
+                    "suggestion": "Use `seq_along(é)`."
+                },
+                "fix": {
+                    "content": "seq_along(é)",
+                    "start": 21,
+                    "end": 36,
+                    "applicability": "unsafe",
+                    "description": "Replace `seq(length(é))` with `seq_along(é)`"
+                }
+            }
+        ])
+    );
+}
+
+#[test]
+fn json_syntax_error_has_null_suggestion_and_no_fix() {
+    let output = run_lint_stdin(
+        &["--no-config", "--select", "seq", "--output", "json", "-"],
+        "# café\n\u{a0}\n",
+    );
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    let findings: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        findings,
+        json!([{
+            "rule": "syntax-error",
+            "severity": "Error",
+            "path": "-",
+            "range": { "start": 8, "end": 10 },
+            "message": {
+                "name": "syntax-error",
+                "body": "unexpected Unicode space U+00A0 in R code; use an ASCII space",
+                "suggestion": null
+            }
+        }])
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn json_serialization_failure_reports_exit_two_and_no_stdout() {
+    use std::os::unix::ffi::OsStrExt;
+
+    let dir = tempdir().unwrap();
+    let source = "1:length(x)\n";
+    let invalid_path = dir.path().join(OsStr::from_bytes(b"bad-\xff.R"));
+    // The UTF-8 path sorts first, so a failed run must leave no partial array.
+    std::fs::write(dir.path().join("a.R"), source).unwrap();
+    std::fs::write(&invalid_path, source).unwrap();
+    let flags = ["--no-config", "--select", "seq", "--output", "json"].map(OsStr::new);
+    let mut args = flags.to_vec();
+    args.extend([
+        OsStr::new("--stdin-filename"),
+        invalid_path.as_os_str(),
+        OsStr::new("-"),
+    ]);
+    let outputs = [
+        run_lint(flags.into_iter().chain([dir.path().as_os_str()])),
+        run_lint(flags.into_iter().chain([invalid_path.as_os_str()])),
+        run_lint_stdin(&args, source),
+    ];
+    for output in outputs {
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        assert!(output.stdout.is_empty(), "{output:?}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("failed to serialize lint diagnostics") && stderr.contains("UTF-8"),
+            "{output:?}"
+        );
+    }
 }
 
 #[test]

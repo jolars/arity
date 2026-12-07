@@ -1,4 +1,4 @@
-//! Diagnostic rendering: pretty, concise, json output modes.
+//! Diagnostic rendering for the pretty and concise output modes.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -16,7 +16,6 @@ pub enum OutputMode {
     #[default]
     Pretty,
     Concise,
-    Json,
 }
 
 /// Render a collection of diagnostics in the requested mode.
@@ -43,16 +42,9 @@ pub fn render_findings_shared(
     source_for: &dyn Fn(&PathBuf) -> Option<Arc<str>>,
 ) -> String {
     match mode {
-        OutputMode::Json => render_json(diagnostics),
         OutputMode::Concise => render_concise(diagnostics, source_for),
         OutputMode::Pretty => render_pretty(diagnostics, use_color, source_for),
     }
-}
-
-fn render_json(diagnostics: &[Diagnostic]) -> String {
-    let mut sorted: Vec<&Diagnostic> = diagnostics.iter().collect();
-    sorted.sort_by_key(|d| (&d.path, d.range.start(), d.range.end()));
-    serde_json::to_string_pretty(&sorted).unwrap_or_else(|_| "[]".to_string())
 }
 
 fn render_concise(

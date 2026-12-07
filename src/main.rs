@@ -1,4 +1,5 @@
 mod cli;
+mod lint_json;
 
 include!("modules.rs");
 
@@ -1279,7 +1280,9 @@ fn run_lint(
                         .find(|report| &report.path == path)
                         .and_then(|report| report.source.clone())
                 };
-                emit_findings(&all_findings, output, out.color, &source_for);
+                if let Err(code) = emit_findings(&all_findings, output, out.color, &source_for) {
+                    return code;
+                }
             }
             if all_findings.is_empty() && out.verbose {
                 eprintln!("{} file(s) checked, no findings", result.reports.len());
@@ -1454,27 +1457,29 @@ fn fix_source(
     (content, total)
 }
 
-/// Map the CLI output choice to the renderer's [`OutputMode`] and emit the
-/// findings: JSON goes to stdout (machine-readable), human formats to stderr.
+/// Emit JSON findings to stdout and human-readable findings to stderr.
 fn emit_findings(
     findings: &[crate::linter::Diagnostic],
     output: LintOutput,
     color: ColorChoice,
     source_for: &dyn Fn(&PathBuf) -> Option<Arc<str>>,
-) {
+) -> Result<(), ExitCode> {
     let mode = match output {
         LintOutput::Pretty => OutputMode::Pretty,
         LintOutput::Concise => OutputMode::Concise,
-        LintOutput::Json => OutputMode::Json,
+        LintOutput::Json => {
+            let rendered = lint_json::render(findings).map_err(|err| {
+                eprintln!("error: failed to serialize lint diagnostics: {err}");
+                ExitCode::from(2)
+            })?;
+            println!("{rendered}");
+            return Ok(());
+        }
     };
-    // Human output goes to stderr; JSON to stdout.
     let use_color = color_enabled(color, io::stderr().is_terminal());
     let rendered = render_findings_shared(findings, mode, use_color, source_for);
-    if matches!(mode, OutputMode::Json) {
-        println!("{rendered}");
-    } else {
-        eprint!("{rendered}");
-    }
+    eprint!("{rendered}");
+    Ok(())
 }
 
 /// Lint a single document read from stdin. With `--fix`, the fixed source is
@@ -1522,7 +1527,9 @@ fn run_lint_stdin(
     }
     let content = Arc::<str>::from(content);
     let source_for = |p: &PathBuf| (p == &path).then(|| content.clone());
-    emit_findings(&findings, output, out.color, &source_for);
+    if let Err(code) = emit_findings(&findings, output, out.color, &source_for) {
+        return code;
+    }
     if findings.is_empty() {
         ExitCode::SUCCESS
     } else {
