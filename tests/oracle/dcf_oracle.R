@@ -33,7 +33,7 @@
 # Values are escaped (`\\`, `\n`, `\t`, `\r`) because a folded DCF value
 # routinely contains newlines and the report is line-oriented.
 
-# arity-ignore-file internal-function: reaching into `utils:::` is the point —
+# arity-lint skip-file internal-function: reaching into `utils:::` is the point —
 # these readers and formatters are unexported, and they are exactly what
 # `R CMD build` calls, so pinning arity against them is what makes an R upgrade
 # that changes them visible instead of silent.

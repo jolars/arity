@@ -186,6 +186,12 @@ pub fn render_rules_page() -> String {
         }
     }
 
+    out.push_str(
+        "\n## Retired rules\n\n\
+         ### `deprecated-suppression`\n\n\
+         See [Migrating retired suppressions](directives.md#deprecated-spellings).\n",
+    );
+
     out
 }
 

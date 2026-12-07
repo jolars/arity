@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # Exercise the live license database without requiring R in ordinary tests.
-# arity-ignore-file internal-function: these are the database under test.
+# arity-lint skip-file internal-function: these are the database under test.
 db <- tools:::R_license_db()
 aliases <- tools:::.standardizable_license_specs_db
 names <- unique(c(db$Name, db$Abbrev))

@@ -4167,10 +4167,10 @@ fn undesirable_function_flags_a_user_added_non_base_name() {
 }
 
 #[test]
-fn undesirable_function_respects_arity_ignore() {
+fn undesirable_function_respects_lint_skip() {
     // Also checks the tight callee-only span still falls inside the suppressed
     // node's range (the whole `CALL_EXPR`).
-    let src = "# arity-ignore undesirable-function: deliberate, see #123\nattach(mtcars)\n";
+    let src = "# arity-lint skip undesirable-function: deliberate, see #123\nattach(mtcars)\n";
     assert!(undesirable_diags(src, Default::default()).is_empty());
 }
 
@@ -7621,18 +7621,16 @@ fn fixed_output_is_parseable_and_clean() {
         "f <- function(alpha, ...) alpha\nf(`al` = 1, extra = 2)\n",
         "f <- function(x) { print(x); return }; f(1)\n",
         "f <- function(x) if (x) return else 42; f(TRUE)\n",
-        // meta/suppression rules (misnamed rename, outdated delete, deprecated
-        // spelling rewrite)
-        "# arity-ignore unusd-binding: typo\nx <- 1\nprint(x)\n",
-        "# arity-ignore-file browser: generated\nx <- 1\nprint(x)\n",
+        // meta/suppression rules (misnamed rename and outdated delete)
+        "# arity-lint skip unusd-binding: typo\nx <- 1\nprint(x)\n",
         "# arity-lint skip browser: kept\nbrowser()\n",
-        "# arity-ignore browser: stale\nx <- 1\nprint(x)\n",
-        "f <- function() {\n  # arity-ignore browser: stale\n  x <- 1\n  print(x)\n}\n",
-        "x <- 1  # arity-ignore browser: stale\nprint(x)\n",
-        "# arity-ignore browser: a\n# arity-ignore repeat: b\nx <- 1\nprint(x)\n",
-        "# arity-ignore-file: blanket\nx <- 1\nprint(x)\n",
-        "# arity-ignore\nx <- 1\nprint(x)\n",
-        "x <- 1\nprint(x)\n# arity-ignore browser: dangling\n",
+        "# arity-lint skip browser: stale\nx <- 1\nprint(x)\n",
+        "f <- function() {\n  # arity-lint skip browser: stale\n  x <- 1\n  print(x)\n}\n",
+        "x <- 1  # arity-lint skip browser: stale\nprint(x)\n",
+        "# arity-lint skip browser: a\n# arity-lint skip repeat: b\nx <- 1\nprint(x)\n",
+        "# arity-lint skip-file: blanket\nx <- 1\nprint(x)\n",
+        "# arity-lint skip\nx <- 1\nprint(x)\n",
+        "x <- 1\nprint(x)\n# arity-lint skip browser: dangling\n",
         // assignment-in-condition (`=` → `==`)
         "if (x = 1) print(x)\n",
         "while (y = f()) g()\n",
@@ -8994,7 +8992,7 @@ fn meta_rules(src: &str, rule: &str) -> Vec<arity::linter::Diagnostic> {
 #[test]
 fn misnamed_suppression_flags_an_unknown_rule_id() {
     let d = meta_rules(
-        "# arity-ignore not-a-rule: r\nx <- 1\n",
+        "# arity-lint skip not-a-rule: r\nx <- 1\n",
         "misnamed-suppression",
     );
     assert_eq!(d.len(), 1, "got {d:?}");
@@ -9007,7 +9005,7 @@ fn misnamed_suppression_flags_an_unknown_rule_id() {
 
 #[test]
 fn misnamed_suppression_spans_only_the_rule_id() {
-    let src = "# arity-ignore not-a-rule: r\nx <- 1\n";
+    let src = "# arity-lint skip not-a-rule: r\nx <- 1\n";
     let d = meta_rules(src, "misnamed-suppression");
     assert_eq!(&src[d[0].range], "not-a-rule");
 }
@@ -9015,8 +9013,8 @@ fn misnamed_suppression_spans_only_the_rule_id() {
 #[test]
 fn misnamed_suppression_accepts_a_shipped_rule_id() {
     for src in [
-        "# arity-ignore unused-binding: r\nx <- 1\n",
-        "# arity-ignore-file unused-binding: r\nx <- 1\n",
+        "# arity-lint skip unused-binding: r\nx <- 1\n",
+        "# arity-lint skip-file unused-binding: r\nx <- 1\n",
     ] {
         assert!(meta_rules(src, "misnamed-suppression").is_empty(), "{src}");
     }
@@ -9025,7 +9023,7 @@ fn misnamed_suppression_accepts_a_shipped_rule_id() {
 #[test]
 fn misnamed_suppression_covers_the_file_form() {
     let d = meta_rules(
-        "# arity-ignore-file unusd-binding: r\nx <- 1\n",
+        "# arity-lint skip-file unusd-binding: r\nx <- 1\n",
         "misnamed-suppression",
     );
     assert_eq!(d.len(), 1, "got {d:?}");
@@ -9033,7 +9031,7 @@ fn misnamed_suppression_covers_the_file_form() {
 
 #[test]
 fn misnamed_suppression_ignores_directive_less_comments() {
-    let src = "# a plain comment\n#' @param x roxygen\n# arity-ignore-file: blanket\nx <- 1\n";
+    let src = "# a plain comment\n#' @param x roxygen\n# arity-lint skip-file: blanket\nx <- 1\n";
     assert!(meta_rules(src, "misnamed-suppression").is_empty());
 }
 
@@ -9041,10 +9039,10 @@ fn misnamed_suppression_ignores_directive_less_comments() {
 fn misnamed_suppression_fixes_a_unique_close_match() {
     assert_eq!(
         fixed_output_selecting(
-            "# arity-ignore unusd-binding: r\nx <- 1\n",
+            "# arity-lint skip unusd-binding: r\nx <- 1\n",
             "misnamed-suppression",
         ),
-        "# arity-ignore unused-binding: r\nx <- 1\n",
+        "# arity-lint skip unused-binding: r\nx <- 1\n",
     );
 }
 
@@ -9052,17 +9050,17 @@ fn misnamed_suppression_fixes_a_unique_close_match() {
 fn misnamed_suppression_fix_leaves_the_reason_untouched() {
     assert_eq!(
         fixed_output_selecting(
-            "# arity-ignore-file browsr: see issue #123\nx <- 1\n",
+            "# arity-lint skip-file browsr: see issue #123\nx <- 1\n",
             "misnamed-suppression",
         ),
-        "# arity-ignore-file browser: see issue #123\nx <- 1\n",
+        "# arity-lint skip-file browser: see issue #123\nx <- 1\n",
     );
 }
 
 #[test]
 fn misnamed_suppression_withholds_the_fix_with_no_close_match() {
     let d = meta_rules(
-        "# arity-ignore zzzzzzzzzz: r\nx <- 1\n",
+        "# arity-lint skip zzzzzzzzzz: r\nx <- 1\n",
         "misnamed-suppression",
     );
     assert_eq!(d.len(), 1);
@@ -9075,10 +9073,10 @@ fn misnamed_suppression_withholds_the_fix_with_no_close_match() {
 
 #[test]
 fn misnamed_suppression_makes_a_comma_list_audible() {
-    // `# arity-ignore a, b` parses the rule ID as `browser,` and silently
+    // `# arity-lint skip browser, repeat` parses the rule ID as `browser,` and silently
     // suppresses nothing. The rule is what makes that failure visible.
     let d = meta_rules(
-        "# arity-ignore browser, repeat: r\nx <- 1\n",
+        "# arity-lint skip browser, repeat: r\nx <- 1\n",
         "misnamed-suppression",
     );
     assert_eq!(d.len(), 1, "got {d:?}");
@@ -9120,7 +9118,6 @@ fn canonical_spelling_suppresses_on_the_next_statement() {
 fn lint_skip_in_arguments_suppresses_only_the_next_argument() {
     for directive in [
         "# arity-lint skip browser: next argument",
-        "# arity-ignore browser: next argument",
         "# arity-lint skip: next argument",
         "# arity skip: next argument",
     ] {
@@ -9345,14 +9342,6 @@ fn misnamed_suppression_flags_a_rule_named_where_none_can_be() {
 }
 
 #[test]
-fn misnamed_suppression_flags_the_two_spellings_mixed() {
-    let src = "# arity-ignore skip browser: mixed\nx <- 1\n";
-    let d = meta_rules(src, "misnamed-suppression");
-    assert_eq!(d.len(), 1, "got {d:?}");
-    assert_eq!(&src[d[0].range], "skip");
-}
-
-#[test]
 fn no_rule_id_collides_with_a_directive_verb() {
     // A verb sits where a rule ID would go, so such a rule could never be
     // named in a directive at all.
@@ -9366,21 +9355,20 @@ fn no_rule_id_collides_with_a_directive_verb() {
 
 #[test]
 fn blanket_suppression_flags_the_unscoped_file_directive() {
-    let src = "# arity-ignore-file: generated, do not lint\nx <- 1\n";
+    let src = "# arity-lint skip-file: generated, do not lint\nx <- 1\n";
     let d = meta_rules(src, "blanket-suppression");
     assert_eq!(d.len(), 1, "got {d:?}");
     assert_eq!(
         &src[d[0].range],
-        "# arity-ignore-file: generated, do not lint"
+        "# arity-lint skip-file: generated, do not lint"
     );
     assert!(d[0].fix.is_none(), "report-only");
 }
 
 #[test]
 fn blanket_suppression_flags_a_directive_naming_no_rule() {
-    // `# arity-ignore` with no rule ID parses to nothing and suppresses
-    // nothing — silently, before this rule existed.
-    let d = meta_rules("# arity-ignore\nx <- 1\n", "blanket-suppression");
+    // A bare `# arity-lint skip` suppresses nothing.
+    let d = meta_rules("# arity-lint skip\nx <- 1\n", "blanket-suppression");
     assert_eq!(d.len(), 1, "got {d:?}");
 }
 
@@ -9388,13 +9376,13 @@ fn blanket_suppression_flags_a_directive_naming_no_rule() {
 fn blanket_suppression_ignores_a_rule_scoped_file_directive() {
     // Broad in *range*, but scoped to one rule — the legitimate idiom for a
     // generated file.
-    let src = "# arity-ignore-file unused-binding: generated\nx <- 1\n";
+    let src = "# arity-lint skip-file unused-binding: generated\nx <- 1\n";
     assert!(meta_rules(src, "blanket-suppression").is_empty());
 }
 
 #[test]
 fn blanket_suppression_ignores_an_ordinary_node_directive() {
-    let src = "# arity-ignore unused-binding: temp\nx <- 1\n";
+    let src = "# arity-lint skip unused-binding: temp\nx <- 1\n";
     assert!(meta_rules(src, "blanket-suppression").is_empty());
 }
 
@@ -9402,14 +9390,14 @@ fn blanket_suppression_ignores_an_ordinary_node_directive() {
 fn blanket_file_directive_does_not_suppress_its_own_finding() {
     // The directive suppresses every rule, including this one. If it silenced
     // the finding about itself the rule could never fire at all.
-    let src = "# arity-ignore-file: shush\nx <- 1\n";
+    let src = "# arity-lint skip-file: shush\nx <- 1\n";
     let rules: Vec<&str> = diagnostics(src).iter().map(|d| d.rule).collect();
     assert!(rules.contains(&"blanket-suppression"), "got {rules:?}");
 }
 
 #[test]
 fn unexplained_suppression_is_disabled_by_default() {
-    let src = "# arity-ignore unused-binding\nx <- 1\n";
+    let src = "# arity-lint skip unused-binding\nx <- 1\n";
     let rules: Vec<&str> = diagnostics(src).iter().map(|d| d.rule).collect();
     assert!(!rules.contains(&"unexplained-suppression"), "got {rules:?}");
 }
@@ -9417,9 +9405,9 @@ fn unexplained_suppression_is_disabled_by_default() {
 #[test]
 fn unexplained_suppression_flags_a_reasonless_directive() {
     for src in [
-        "# arity-ignore unused-binding\nx <- 1\n",
-        "# arity-ignore-file unused-binding\nx <- 1\n",
-        "# arity-ignore-file:\nx <- 1\n",
+        "# arity-lint skip unused-binding\nx <- 1\n",
+        "# arity-lint skip-file unused-binding\nx <- 1\n",
+        "# arity-lint skip-file:\nx <- 1\n",
     ] {
         let d = meta_rules(src, "unexplained-suppression");
         assert_eq!(d.len(), 1, "{src:?} -> {d:?}");
@@ -9429,16 +9417,16 @@ fn unexplained_suppression_flags_a_reasonless_directive() {
 
 #[test]
 fn unexplained_suppression_flags_an_empty_reason() {
-    let src = "# arity-ignore unused-binding:   \nx <- 1\n";
+    let src = "# arity-lint skip unused-binding:   \nx <- 1\n";
     assert_eq!(meta_rules(src, "unexplained-suppression").len(), 1);
 }
 
 #[test]
 fn unexplained_suppression_accepts_a_written_reason() {
     for src in [
-        "# arity-ignore unused-binding: kept for the API\nx <- 1\n",
-        "# arity-ignore-file unused-binding: generated\nx <- 1\n",
-        "# arity-ignore-file: vendored\nx <- 1\n",
+        "# arity-lint skip unused-binding: kept for the API\nx <- 1\n",
+        "# arity-lint skip-file unused-binding: generated\nx <- 1\n",
+        "# arity-lint skip-file: vendored\nx <- 1\n",
     ] {
         assert!(
             meta_rules(src, "unexplained-suppression").is_empty(),
@@ -9449,28 +9437,28 @@ fn unexplained_suppression_accepts_a_written_reason() {
 
 #[test]
 fn unexplained_suppression_spans_the_whole_directive() {
-    let src = "# arity-ignore unused-binding\nx <- 1\n";
+    let src = "# arity-lint skip unused-binding\nx <- 1\n";
     let d = meta_rules(src, "unexplained-suppression");
-    assert_eq!(&src[d[0].range], "# arity-ignore unused-binding");
+    assert_eq!(&src[d[0].range], "# arity-lint skip unused-binding");
 }
 
 #[test]
 fn outdated_suppression_flags_a_directive_that_matched_nothing() {
     // `unused-binding` runs and finds nothing (`x` is read), so the directive
     // is stale.
-    let src = "# arity-ignore unused-binding: no longer needed\nx <- 1\nprint(x)\n";
+    let src = "# arity-lint skip unused-binding: no longer needed\nx <- 1\nprint(x)\n";
     let d = diagnostics_selecting(src, &["outdated-suppression", "unused-binding"]);
     assert_eq!(d.len(), 1, "got {d:?}");
     assert_eq!(d[0].rule, "outdated-suppression");
     assert_eq!(
         &src[d[0].range],
-        "# arity-ignore unused-binding: no longer needed"
+        "# arity-lint skip unused-binding: no longer needed"
     );
 }
 
 #[test]
 fn outdated_suppression_ignores_a_directive_that_did_its_job() {
-    let src = "# arity-ignore unused-binding: intentional\nx <- 1\n";
+    let src = "# arity-lint skip unused-binding: intentional\nx <- 1\n";
     let d = diagnostics_selecting(src, &["outdated-suppression", "unused-binding"]);
     assert!(d.is_empty(), "got {d:?}");
 }
@@ -9479,7 +9467,7 @@ fn outdated_suppression_ignores_a_directive_that_did_its_job() {
 fn outdated_suppression_ignores_a_directive_for_a_rule_that_did_not_run() {
     // Without `unused-binding` in the rule set the directive is dormant, not
     // stale — reporting it would depend on the run's configuration.
-    let src = "# arity-ignore unused-binding: intentional\nx <- 1\nprint(x)\n";
+    let src = "# arity-lint skip unused-binding: intentional\nx <- 1\nprint(x)\n";
     assert!(meta_rules(src, "outdated-suppression").is_empty());
 }
 
@@ -9487,7 +9475,7 @@ fn outdated_suppression_ignores_a_directive_for_a_rule_that_did_not_run() {
 fn outdated_suppression_ignores_an_unknown_rule_id() {
     // `misnamed-suppression` owns that shape; the two must never both fire on
     // one comment.
-    let src = "# arity-ignore not-a-rule: r\nx <- 1\nprint(x)\n";
+    let src = "# arity-lint skip not-a-rule: r\nx <- 1\nprint(x)\n";
     let d = diagnostics_selecting(src, &["outdated-suppression", "misnamed-suppression"]);
     let rules: Vec<&str> = d.iter().map(|d| d.rule).collect();
     assert_eq!(rules, vec!["misnamed-suppression"], "got {d:?}");
@@ -9497,7 +9485,7 @@ fn outdated_suppression_ignores_an_unknown_rule_id() {
 fn outdated_suppression_ignores_a_blanket_directive() {
     // Whether "every rule" found nothing is not answerable under a partial
     // `select`; `blanket-suppression` flags that shape with a better message.
-    let src = "# arity-ignore-file: shush\nx <- 1\nprint(x)\n";
+    let src = "# arity-lint skip-file: shush\nx <- 1\nprint(x)\n";
     assert!(meta_rules(src, "outdated-suppression").is_empty());
 }
 
@@ -9505,21 +9493,21 @@ fn outdated_suppression_ignores_a_blanket_directive() {
 fn outdated_suppression_flags_a_dangling_directive() {
     // Nothing follows it, so it can never match — stale regardless of which
     // rules ran, hence reportable even with only this rule selected.
-    let src = "x <- 1\nprint(x)\n# arity-ignore unused-binding: dangling\n";
+    let src = "x <- 1\nprint(x)\n# arity-lint skip unused-binding: dangling\n";
     let d = meta_rules(src, "outdated-suppression");
     assert_eq!(d.len(), 1, "got {d:?}");
 }
 
 #[test]
 fn outdated_suppression_flags_an_unused_file_directive() {
-    let src = "# arity-ignore-file unused-binding: stale\nx <- 1\nprint(x)\n";
+    let src = "# arity-lint skip-file unused-binding: stale\nx <- 1\nprint(x)\n";
     let d = diagnostics_selecting(src, &["outdated-suppression", "unused-binding"]);
     assert_eq!(d.len(), 1, "got {d:?}");
 }
 
 #[test]
 fn outdated_suppression_fix_deletes_the_whole_line() {
-    let src = "# arity-ignore unused-binding: stale\nx <- 1\nprint(x)\n";
+    let src = "# arity-lint skip unused-binding: stale\nx <- 1\nprint(x)\n";
     assert_eq!(
         fixed_output_selecting_all(src, &["outdated-suppression", "unused-binding"]),
         "x <- 1\nprint(x)\n",
@@ -9528,7 +9516,7 @@ fn outdated_suppression_fix_deletes_the_whole_line() {
 
 #[test]
 fn outdated_suppression_fix_keeps_indentation_off_the_next_line() {
-    let src = "f <- function() {\n  # arity-ignore browser: stale\n  x <- 1\n  print(x)\n}\n";
+    let src = "f <- function() {\n  # arity-lint skip browser: stale\n  x <- 1\n  print(x)\n}\n";
     assert_eq!(
         fixed_output_selecting_all(src, &["outdated-suppression", "browser"]),
         "f <- function() {\n  x <- 1\n  print(x)\n}\n",
@@ -9537,7 +9525,7 @@ fn outdated_suppression_fix_keeps_indentation_off_the_next_line() {
 
 #[test]
 fn outdated_suppression_fix_trims_a_trailing_directive_to_the_code() {
-    let src = "x <- 1  # arity-ignore browser: stale\nprint(x)\n";
+    let src = "x <- 1  # arity-lint skip browser: stale\nprint(x)\n";
     assert_eq!(
         fixed_output_selecting_all(src, &["outdated-suppression", "browser"]),
         "x <- 1\nprint(x)\n",
@@ -9546,7 +9534,7 @@ fn outdated_suppression_fix_trims_a_trailing_directive_to_the_code() {
 
 #[test]
 fn outdated_suppression_fix_handles_crlf() {
-    let src = "# arity-ignore browser: stale\r\nx <- 1\r\nprint(x)\r\n";
+    let src = "# arity-lint skip browser: stale\r\nx <- 1\r\nprint(x)\r\n";
     assert_eq!(
         fixed_output_selecting_all(src, &["outdated-suppression", "browser"]),
         "x <- 1\r\nprint(x)\r\n",
@@ -9556,7 +9544,7 @@ fn outdated_suppression_fix_handles_crlf() {
 #[test]
 fn outdated_suppression_removes_two_adjacent_stale_directives() {
     // Adjacent (not overlapping) deletion spans, so `apply_fixes` keeps both.
-    let src = "# arity-ignore browser: a\n# arity-ignore repeat: b\nx <- 1\nprint(x)\n";
+    let src = "# arity-lint skip browser: a\n# arity-lint skip repeat: b\nx <- 1\nprint(x)\n";
     assert_eq!(
         fixed_output_selecting_all(src, &["outdated-suppression", "browser", "repeat"]),
         "x <- 1\nprint(x)\n",
@@ -9565,8 +9553,7 @@ fn outdated_suppression_removes_two_adjacent_stale_directives() {
 
 #[test]
 fn meta_finding_is_suppressible_file_wide() {
-    let src =
-        "# arity-ignore-file misnamed-suppression: known\n# arity-ignore not-a-rule: r\nx <- 1\n";
+    let src = "# arity-lint skip-file misnamed-suppression: known\n# arity-lint skip not-a-rule: r\nx <- 1\n";
     assert!(meta_rules(src, "misnamed-suppression").is_empty());
 }
 
@@ -9629,80 +9616,6 @@ fn outdated_suppression_ignores_a_format_directive() {
     // --check` fact, not a semantic one.
     let src = "# arity-format skip: hand-aligned\nx <- 1\nprint(x)\n";
     assert!(meta_rules(src, "outdated-suppression").is_empty(), "{src}");
-}
-
-#[test]
-fn deprecated_suppression_rewrites_the_node_form() {
-    let src = "# arity-ignore unused-binding: part of the API\nx <- 1\n";
-    let d = meta_rules(src, "deprecated-suppression");
-    assert_eq!(d.len(), 1, "got {d:?}");
-    assert_eq!(&src[d[0].range], "arity-ignore", "spans the prefix alone");
-    assert_eq!(
-        fixed_output(src, "deprecated-suppression"),
-        "# arity-lint skip unused-binding: part of the API\nx <- 1\n"
-    );
-}
-
-#[test]
-fn deprecated_suppression_rewrites_the_file_form() {
-    let src = "# arity-ignore-file unused-binding: generated\nx <- 1\n";
-    assert_eq!(
-        fixed_output(src, "deprecated-suppression"),
-        "# arity-lint skip-file unused-binding: generated\nx <- 1\n"
-    );
-}
-
-#[test]
-fn deprecated_suppression_rewrites_the_blanket_file_form() {
-    let src = "# arity-ignore-file: generated, do not lint\nx <- 1\n";
-    assert_eq!(
-        fixed_output(src, "deprecated-suppression"),
-        "# arity-lint skip-file: generated, do not lint\nx <- 1\n"
-    );
-}
-
-#[test]
-fn deprecated_suppression_keeps_the_authors_spacing_and_reason() {
-    let src = "#   arity-ignore   unused-binding:  because reasons  \nx <- 1\n";
-    assert_eq!(
-        fixed_output(src, "deprecated-suppression"),
-        "#   arity-lint skip   unused-binding:  because reasons  \nx <- 1\n"
-    );
-}
-
-#[test]
-fn deprecated_suppression_rewrites_a_trailing_directive() {
-    let src = "x <- 1 # arity-ignore browser: kept\nbrowser()\n";
-    assert_eq!(
-        fixed_output(src, "deprecated-suppression"),
-        "x <- 1 # arity-lint skip browser: kept\nbrowser()\n"
-    );
-}
-
-#[test]
-fn deprecated_suppression_accepts_the_canonical_spellings() {
-    for src in [
-        "# arity-lint skip unused-binding: r\nx <- 1\n",
-        "# arity-lint skip-file unused-binding: r\nx <- 1\n",
-        "# arity-lint off unused-binding: r\nx <- 1\n# arity-lint on\n",
-        "# arity-format skip: r\nx <- 1\n",
-        "# arity skip: r\nx <- 1\n",
-        "# a plain comment\nx <- 1\n",
-    ] {
-        assert!(
-            meta_rules(src, "deprecated-suppression").is_empty(),
-            "{src:?}"
-        );
-    }
-}
-
-#[test]
-fn deprecated_suppression_rewrite_still_suppresses_the_same_finding() {
-    // The whole point: the migration must be behavior-preserving.
-    let src = "# arity-ignore browser: intentional\nbrowser()\n";
-    assert!(rule_diags(src, "browser").is_empty(), "before: {src}");
-    let fixed = fixed_output(src, "deprecated-suppression");
-    assert!(rule_diags(&fixed, "browser").is_empty(), "after: {fixed}");
 }
 
 #[test]

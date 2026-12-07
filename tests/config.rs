@@ -679,6 +679,26 @@ fn cli_lint_select_accepts_comma_separated_list() {
 }
 
 #[test]
+fn cli_lint_rejects_the_retired_suppression_rule_in_config() {
+    let dir = tempdir().unwrap();
+    let r_file = dir.path().join("a.R");
+    fs::write(&r_file, LINT_TWO_RULES).unwrap();
+    fs::write(
+        dir.path().join("arity.toml"),
+        "[lint]\nignore = [\"deprecated-suppression\"]\n",
+    )
+    .unwrap();
+
+    let output = run_cli_in_no_stdin(dir.path(), ["lint", r_file.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("unknown lint rule") && stderr.contains("deprecated-suppression"),
+        "stderr: {stderr}"
+    );
+}
+
+#[test]
 fn cli_lint_unknown_selected_rule_errors() {
     let dir = tempdir().unwrap();
     let r_file = dir.path().join("a.R");

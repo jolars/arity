@@ -44,7 +44,7 @@
 # escaped (`\\`, `\n`, `\t`, `\r`) because the report is line-oriented and a
 # DESCRIPTION value routinely contains newlines.
 
-# arity-ignore-file internal-function: reaching into `tools:::` is the point —
+# arity-lint skip-file internal-function: reaching into `tools:::` is the point —
 # these checkers are unexported, and pinning arity against them is precisely
 # what makes an R upgrade that changes them visible instead of silent.
 

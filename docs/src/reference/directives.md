@@ -135,9 +135,8 @@ convention; it is off by default, so enable it with `select`.
 
 ## Directives are linted too
 
-Directives fail silently by nature: when one goes wrong, the symptom is that
-nothing happens, which is exactly what success looks like. Six `meta` rules make
-those failures visible:
+An invalid directive can fail silently. Five `meta` rules report problems with
+directives:
 
   | Rule                                                          | Flags                                        |
   | ------------------------------------------------------------- | -------------------------------------------- |
@@ -146,7 +145,6 @@ those failures visible:
   | [`blanket-suppression`](rules.md#blanket-suppression)         | a directive that names no rule               |
   | [`unexplained-suppression`](rules.md#unexplained-suppression) | a directive with no reason (off by default)  |
   | [`outdated-suppression`](rules.md#outdated-suppression)       | a directive that no longer silences anything |
-  | [`deprecated-suppression`](rules.md#deprecated-suppression)   | one of the spellings arity shipped with      |
 
 They read the directives of `.R` files only; a directive in a `DESCRIPTION` is
 honored but not linted.
@@ -180,18 +178,20 @@ honored but not linted.
 
 ## Deprecated spellings
 
-`# arity-ignore <rule>: <reason>` and `# arity-ignore-file <rule>: <reason>` are
-what the linter shipped with. They still work, and mean exactly
-`# arity-lint skip` and `# arity-lint skip-file` — but they are deprecated, and
-[`deprecated-suppression`](rules.md#deprecated-suppression) flags them with a
-safe autofix, so `arity lint --fix` migrates a codebase in one pass:
+Arity 1.0 treats `# arity-ignore` and `# arity-ignore-file` as ordinary
+comments. Before upgrading, run this command with an older Arity release that
+includes the migration rule:
 
 ```sh
 arity lint --fix --select deprecated-suppression .
 ```
 
-Mixing the two (`# arity-ignore skip <rule>`) is an error, and
-`misnamed-suppression` reports it.
+For `DESCRIPTION` files, replace the prefixes by hand. Use `# arity-lint skip`
+in place of `# arity-ignore` and `# arity-lint skip-file` in place of
+`# arity-ignore-file`. Keep the rule ID and reason.
+
+Remove `deprecated-suppression` from any rule lists in `arity.toml`. Arity
+reports it as an unknown rule ID after the upgrade.
 
 ## Turning a rule off entirely
 

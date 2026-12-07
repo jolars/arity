@@ -693,8 +693,8 @@ Suggests: testthat
 
     #[test]
     fn completion_in_a_comment_line_offers_nothing() {
-        let text = "Package: testpkg\nImports:\n    stats,\n# arity-ignore: x\n    dp\n";
-        assert!(labels(text, at(text, "# arity-ignore")).is_empty());
+        let text = "Package: testpkg\nImports:\n    stats,\n# arity-lint skip: x\n    dp\n";
+        assert!(labels(text, at(text, "# arity-lint skip")).is_empty());
     }
 
     #[test]

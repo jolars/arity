@@ -316,8 +316,7 @@ rule and `linter-investigation` for corpus triage.
 
 ### Suppressions
 
-Parse suppression syntax only with `arity_parser::directive`. Deprecated
-`# arity-ignore` aliases behave like skip directives but stay out of docs.
+Parse suppression syntax only with `arity_parser::directive`.
 `Coverage::{File, Range, Nothing}` drives a single suppression predicate. Lint
 regions are byte ranges, so unclosed `off` reaches EOF (unlike formatter
 list-local regions). A blanket directive cannot silence a finding whose span is

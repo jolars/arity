@@ -250,7 +250,6 @@ fn meta_rules() -> Vec<Box<dyn Rule>> {
         Box::new(meta::MisnamedSuppression),
         Box::new(meta::BlanketSuppression),
         Box::new(meta::MisplacedSuppression),
-        Box::new(meta::DeprecatedSuppression),
         Box::new(meta::UnexplainedSuppression),
         Box::new(meta::OutdatedSuppression),
     ]
@@ -581,7 +580,7 @@ pub struct RuleContext<'a> {
     /// Per-rule option tables from `[lint.rules.<id>]`, resolved once per run and
     /// carried on [`ResolvedRules`]. Rules that take no options ignore this.
     pub config: &'a RulesConfig,
-    /// The file's parsed `# arity-ignore` directives. Built once per file and
+    /// The file's parsed `# arity-lint skip` directives. Built once per file and
     /// used by [`run_rules`] to drop suppressed findings; the `meta/` rules read
     /// it to lint the directives themselves.
     pub suppressions: &'a SuppressionMap,
@@ -1030,7 +1029,7 @@ impl ResolvedRules {
 }
 
 /// Run every configured rule against a single file's CST + model, dropping the
-/// findings the file's `# arity-ignore` directives suppress. Diagnostics are
+/// findings the file's `# arity-lint skip` directives suppress. Diagnostics are
 /// stably sorted by `(start, end, rule)` before returning.
 ///
 /// Suppression is filtered *here*, not by the caller, for two reasons: the
@@ -1195,7 +1194,7 @@ pub struct DcfRuleContext<'a> {
     pub sources: Option<&'a PackageSourceInventory>,
     /// Per-rule option tables from `[lint.rules.<id>]`. See [`RuleContext::config`].
     pub config: &'a RulesConfig,
-    /// The document's `# arity-ignore` directives, used by [`run_dcf_rules`] to
+    /// The document's `# arity-lint skip` directives, used by [`run_dcf_rules`] to
     /// drop suppressed findings.
     pub suppressions: &'a SuppressionMap,
     /// The rule IDs running in this pass. See [`RuleContext::enabled_rules`].
@@ -1421,13 +1420,13 @@ mod tests {
         assert_eq!(diags[0].severity, Severity::Error);
     }
 
-    /// A `# arity-ignore` line in a `DESCRIPTION` suppresses the field that
+    /// A `# arity-lint skip` line in a `DESCRIPTION` suppresses the field that
     /// follows it, the DCF answer to "the next non-trivia sibling".
     #[test]
     fn run_dcf_rules_filters_suppressed_findings() {
         let diags = run_dcf(
             &dcf_resolved(),
-            "# arity-ignore fake-dcf-error: quiet\nPackage: p\n",
+            "# arity-lint skip fake-dcf-error: quiet\nPackage: p\n",
         );
         assert!(diags.is_empty(), "expected no findings, got {diags:?}");
     }
@@ -1446,7 +1445,7 @@ mod tests {
     /// must not silently widen to the whole record.
     #[test]
     fn dcf_node_directive_covers_only_the_next_field() {
-        let text = "# arity-ignore fake-dcf-error: quiet\nPackage: p\nVersion: 1.0\n";
+        let text = "# arity-lint skip fake-dcf-error: quiet\nPackage: p\nVersion: 1.0\n";
         let diags = run_dcf(&dcf_resolved(), text);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].range, field_range(text, "Version"));
@@ -1457,7 +1456,7 @@ mod tests {
     /// at the field that follows, which is what its author meant.
     #[test]
     fn dcf_trailing_directive_covers_the_following_field() {
-        let text = "Package: p\n# arity-ignore fake-dcf-error: quiet\nVersion: 1.0\n";
+        let text = "Package: p\n# arity-lint skip fake-dcf-error: quiet\nVersion: 1.0\n";
         let diags = run_dcf(&dcf_resolved(), text);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].range, field_range(text, "Package"));
@@ -1470,7 +1469,7 @@ mod tests {
     fn dcf_directive_inside_a_field_covers_that_field() {
         let diags = run_dcf(
             &dcf_resolved(),
-            "Imports:\n    dplyr,\n# arity-ignore fake-dcf-error: quiet\n    rlang\n",
+            "Imports:\n    dplyr,\n# arity-lint skip fake-dcf-error: quiet\n    rlang\n",
         );
         assert!(diags.is_empty(), "expected no findings, got {diags:?}");
     }
@@ -1479,7 +1478,7 @@ mod tests {
     fn dcf_file_directive_covers_the_whole_document() {
         let diags = run_dcf(
             &dcf_resolved(),
-            "# arity-ignore-file: quiet\nPackage: p\nVersion: 1.0\n",
+            "# arity-lint skip-file: quiet\nPackage: p\nVersion: 1.0\n",
         );
         assert!(diags.is_empty(), "expected no findings, got {diags:?}");
     }
@@ -1490,7 +1489,7 @@ mod tests {
     /// follows this directive even though the file continues.
     #[test]
     fn dcf_dangling_directive_suppresses_nothing() {
-        let text = "Package: p\n\n# arity-ignore fake-dcf-error: quiet\n";
+        let text = "Package: p\n\n# arity-lint skip fake-dcf-error: quiet\n";
         let map = SuppressionMap::build_dcf(&crate::dcf::parse(text).cst);
         assert_eq!(map.directives().len(), 1);
         assert!(map.directives()[0].is_dangling());
@@ -1527,7 +1526,7 @@ mod tests {
     /// needs the *result* of filtering.
     #[test]
     fn run_rules_filters_suppressed_findings() {
-        let root = crate::parser::parse("# arity-ignore fake-error: quiet\nf(1)\n").cst;
+        let root = crate::parser::parse("# arity-lint skip fake-error: quiet\nf(1)\n").cst;
         let model = SemanticModel::build(&root);
         let cfg = FileControlFlow::build(&root);
         let symbols = crate::semantic::StaticBaseR::new();

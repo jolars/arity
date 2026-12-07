@@ -2799,7 +2799,7 @@ fn empty_person_ships_no_fix() {
 #[test]
 fn a_directive_suppresses_a_description_finding() {
     let text = format!(
-        "{COMPLETE_DESCRIPTION}# arity-ignore description-duplicate-field: deliberate\nVersion: 0.2.0\n"
+        "{COMPLETE_DESCRIPTION}# arity-lint skip description-duplicate-field: deliberate\nVersion: 0.2.0\n"
     );
     assert!(!ids(&text).contains(&"description-duplicate-field"));
 }

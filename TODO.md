@@ -20,11 +20,6 @@
   `extend` and `[format] roxygen`, both valid in the CLI. Decide which settings
   the R package supports and accept valid shared keys outside that subset. Keep
   typo detection in the CLI and LSP.
-- [ ] Decide whether to retire `# arity-ignore` and `# arity-ignore-file` at
-  1.0 or keep accepting them through 1.x. If removing them, document
-  `arity lint --fix --select deprecated-suppression .` as a pre-upgrade step.
-  Account for configs that name `deprecated-suppression` if removing that rule
-  ID too.
 - [ ] Publish the 1.x compatibility policy for command syntax, stdout and
   stderr, exit codes, lint JSON, config keys and precedence, lint IDs, directive
   semantics, and documented LSP settings. Allow formatter output and lint

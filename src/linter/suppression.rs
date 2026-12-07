@@ -8,8 +8,6 @@
 //!
 //! A `:` where the rule ID would go widens any of the three to every rule, as
 //! does the `# arity` spelling, which addresses the formatter at the same time.
-//! `# arity-ignore` and `# arity-ignore-file` are the deprecated spellings of
-//! `skip` and `skip-file`; they behave identically here.
 //!
 //! The grammar itself lives in [`crate::directive`] so the formatter and both
 //! of arity's grammars read one table. This module is what that table *means*
@@ -45,7 +43,8 @@ use crate::syntax::{SyntaxKind, SyntaxNode};
 
 use super::diagnostic::Diagnostic;
 
-pub use crate::directive::{MalformedKind, RuleRef, Spelling, Tool, Verb};
+pub use crate::directive::{MalformedKind, RuleRef, Tool, Verb};
+
 
 /// What a directive covers, once its position in the file is known.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,10 +67,7 @@ pub enum Coverage {
 pub struct Directive {
     pub tool: Tool,
     pub verb: Verb,
-    /// The tool prefix as written; see [`crate::directive::Directive::prefix`].
-    pub prefix: TextRange,
     pub scope: RuleScope,
-    pub spelling: Spelling,
     /// The text after the `:` that follows the rule ID, trimmed. `None` when
     /// there is no `:` at all, or nothing but whitespace follows it.
     pub reason: Option<String>,
@@ -289,9 +285,7 @@ impl SuppressionMap {
                 self.directives.push(Directive {
                     tool: parsed.tool,
                     verb: parsed.verb,
-                    prefix: parsed.prefix + base,
                     scope: absolute_scope(parsed.scope, base),
-                    spelling: parsed.spelling,
                     reason: parsed.reason.map(str::to_string),
                     comment,
                     coverage,
@@ -493,32 +487,32 @@ mod tests {
 
     #[test]
     fn file_all_suppresses_everything() {
-        let m = map_of("# arity-ignore-file: noisy\nx <- 1\n");
-        assert!(m.is_suppressed("anything", TextRange::new(26.into(), 32.into())));
+        let src = "# arity-lint skip-file: noisy\nx <- 1\n";
+        let m = map_of(src);
+        assert!(m.is_suppressed("anything", range_of(src, "x <- 1")));
     }
 
     #[test]
     fn file_rule_suppresses_only_that_rule() {
-        let m = map_of("# arity-ignore-file unused-binding: temp\nx <- 1\n");
-        assert!(m.is_suppressed("unused-binding", TextRange::new(41.into(), 47.into())));
-        assert!(!m.is_suppressed("undefined-symbol", TextRange::new(41.into(), 47.into())));
+        let src = "# arity-lint skip-file unused-binding: temp\nx <- 1\n";
+        let m = map_of(src);
+        assert!(m.is_suppressed("unused-binding", range_of(src, "x <- 1")));
+        assert!(!m.is_suppressed("undefined-symbol", range_of(src, "x <- 1")));
     }
 
     #[test]
     fn node_suppression_attaches_to_next_sibling() {
-        let src = "# arity-ignore unused-binding: temp\nx <- 1\n";
+        let src = "# arity-lint skip unused-binding: temp\nx <- 1\n";
         let m = map_of(src);
-        // The `x <- 1` ASSIGNMENT_EXPR spans 36..42 in the file.
-        assert!(m.is_suppressed("unused-binding", TextRange::new(36.into(), 42.into())));
+        assert!(m.is_suppressed("unused-binding", range_of(src, "x <- 1")));
     }
 
     #[test]
     fn node_suppression_does_not_leak_to_following_statements() {
-        let src = "# arity-ignore unused-binding: only first\nx <- 1\ny <- 2\n";
+        let src = "# arity-lint skip unused-binding: only first\nx <- 1\ny <- 2\n";
         let m = map_of(src);
-        // x assignment is at 42..48, y at 49..55.
-        assert!(m.is_suppressed("unused-binding", TextRange::new(42.into(), 48.into())));
-        assert!(!m.is_suppressed("unused-binding", TextRange::new(49.into(), 55.into())));
+        assert!(m.is_suppressed("unused-binding", range_of(src, "x <- 1")));
+        assert!(!m.is_suppressed("unused-binding", range_of(src, "y <- 2")));
     }
 
     #[test]
@@ -579,22 +573,21 @@ mod tests {
 
     #[test]
     fn directive_records_rule_reason_and_comment_range() {
-        let src = "# arity-ignore unused-binding: still needed\nx <- 1\n";
+        let src = "# arity-lint skip unused-binding: still needed\nx <- 1\n";
         let m = map_of(src);
         let d = only(&m);
         assert_eq!((d.tool, d.verb), (Tool::Lint, Verb::Skip));
         assert_eq!(d.rule().map(|r| r.id.as_str()), Some("unused-binding"));
         assert_eq!(d.reason.as_deref(), Some("still needed"));
-        assert_eq!(d.comment, TextRange::new(0.into(), 43.into()));
-        assert_eq!(d.raw, "# arity-ignore unused-binding: still needed");
-        assert_eq!(d.spelling, Spelling::Deprecated);
+        assert_eq!(d.comment, range_of(src, "# arity-lint skip unused-binding: still needed"));
+        assert_eq!(d.raw, "# arity-lint skip unused-binding: still needed");
         assert!(matches!(d.coverage, Coverage::Range(_)));
         assert!(!d.is_dangling());
     }
 
     #[test]
     fn rule_ref_range_spans_exactly_the_written_id() {
-        let src = "# arity-ignore unused-binding: r\nx <- 1\n";
+        let src = "# arity-lint skip unused-binding: r\nx <- 1\n";
         let m = map_of(src);
         let rule = only(&m).rule().expect("a rule ref").clone();
         assert_eq!(&src[rule.range], "unused-binding");
@@ -602,7 +595,7 @@ mod tests {
 
     #[test]
     fn rule_ref_range_is_absolute_for_an_indented_file_directive() {
-        let src = "f <- function() {\n  # arity-ignore-file browser: r\n  1\n}\n";
+        let src = "f <- function() {\n  # arity-lint skip-file browser: r\n  1\n}\n";
         let m = map_of(src);
         let rule = only(&m).rule().expect("a rule ref").clone();
         assert_eq!(&src[rule.range], "browser");
@@ -610,19 +603,19 @@ mod tests {
 
     #[test]
     fn directive_without_colon_has_no_reason() {
-        let m = map_of("# arity-ignore unused-binding\nx <- 1\n");
+        let m = map_of("# arity-lint skip unused-binding\nx <- 1\n");
         assert!(!only(&m).has_reason());
     }
 
     #[test]
     fn directive_with_empty_reason_has_no_reason() {
-        let m = map_of("# arity-ignore unused-binding:   \nx <- 1\n");
+        let m = map_of("# arity-lint skip unused-binding:   \nx <- 1\n");
         assert!(!only(&m).has_reason());
     }
 
     #[test]
     fn blanket_file_directive_has_no_rule_but_keeps_its_reason() {
-        let m = map_of("# arity-ignore-file: generated code\nx <- 1\n");
+        let m = map_of("# arity-lint skip-file: generated code\nx <- 1\n");
         let d = only(&m);
         assert_eq!(d.verb, Verb::SkipFile);
         assert_eq!(d.scope, RuleScope::All);
@@ -632,7 +625,7 @@ mod tests {
 
     #[test]
     fn scoped_file_directive_keeps_rule_and_reason() {
-        let m = map_of("# arity-ignore-file unused-binding: temp\nx <- 1\n");
+        let m = map_of("# arity-lint skip-file unused-binding: temp\nx <- 1\n");
         let d = only(&m);
         assert_eq!(d.verb, Verb::SkipFile);
         assert_eq!(d.rule().map(|r| r.id.as_str()), Some("unused-binding"));
@@ -642,7 +635,7 @@ mod tests {
     #[test]
     fn bare_directive_naming_no_rule_is_recorded() {
         // Suppresses nothing today, and did so silently before it was recorded.
-        let m = map_of("# arity-ignore\nx <- 1\n");
+        let m = map_of("# arity-lint skip\nx <- 1\n");
         let d = only(&m);
         assert_eq!(d.verb, Verb::Skip);
         assert_eq!(d.scope, RuleScope::Unnamed);
@@ -650,7 +643,7 @@ mod tests {
 
     #[test]
     fn node_directive_with_nothing_after_it_is_still_recorded() {
-        let m = map_of("x <- 1\n# arity-ignore unused-binding: dangling\n");
+        let m = map_of("x <- 1\n# arity-lint skip unused-binding: dangling\n");
         let d = only(&m);
         assert_eq!(d.verb, Verb::Skip);
         assert_eq!(d.coverage, Coverage::Nothing);
@@ -659,7 +652,7 @@ mod tests {
 
     #[test]
     fn unknown_rule_id_is_recorded() {
-        let m = map_of("# arity-ignore not-a-rule: r\nx <- 1\n");
+        let m = map_of("# arity-lint skip not-a-rule: r\nx <- 1\n");
         assert_eq!(only(&m).rule().map(|r| r.id.as_str()), Some("not-a-rule"));
     }
 
@@ -668,7 +661,7 @@ mod tests {
         // Pins the existing parse: `parse_rule` stops at whitespace, so the
         // comma rides along and the directive silently suppresses nothing.
         // `misnamed-suppression` is what makes this audible.
-        let m = map_of("# arity-ignore browser, repeat: r\nx <- 1\n");
+        let m = map_of("# arity-lint skip browser, repeat: r\nx <- 1\n");
         assert_eq!(only(&m).rule().map(|r| r.id.as_str()), Some("browser,"));
     }
 
@@ -680,7 +673,7 @@ mod tests {
 
     #[test]
     fn filter_reports_which_directives_fired() {
-        let src = "# arity-ignore unused-binding: used\n# arity-ignore browser: unused\nx <- 1\n";
+        let src = "# arity-lint skip unused-binding: used\n# arity-lint skip browser: unused\nx <- 1\n";
         let m = map_of(src);
         let target = range_of(src, "x <- 1");
         let mut diagnostics = vec![diag("unused-binding", target), diag("equals-na", target)];
@@ -693,7 +686,7 @@ mod tests {
 
     #[test]
     fn filter_marks_every_directive_that_covers_a_finding() {
-        let src = "# arity-ignore-file unused-binding: broad\n# arity-ignore unused-binding: narrow\nx <- 1\n";
+        let src = "# arity-lint skip-file unused-binding: broad\n# arity-lint skip unused-binding: narrow\nx <- 1\n";
         let m = map_of(src);
         let target = range_of(src, "x <- 1");
         let mut diagnostics = vec![diag("unused-binding", target)];
@@ -707,12 +700,12 @@ mod tests {
     fn directive_never_suppresses_a_finding_inside_itself() {
         // Otherwise `blanket-suppression` could never report the very shape it
         // exists for.
-        let src = "# arity-ignore-file: shush\nx <- 1\n";
+        let src = "# arity-lint skip-file: shush\nx <- 1\n";
         let m = map_of(src);
         let own = only(&m).comment;
         assert!(!m.is_suppressed("blanket-suppression", own));
         // …but it still suppresses everything else in the file.
-        assert!(m.is_suppressed("unused-binding", TextRange::new(27.into(), 33.into())));
+        assert!(m.is_suppressed("unused-binding", range_of(src, "x <- 1")));
     }
 
     #[test]
