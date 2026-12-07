@@ -243,6 +243,28 @@ fn json_syntax_error_has_null_suggestion_and_no_fix() {
 fn json_serialization_failure_reports_exit_two_and_no_stdout() {
     use std::os::unix::ffi::OsStrExt;
 
+    let output = run_lint_stdin(
+        &[
+            OsStr::new("--no-config"),
+            OsStr::new("--select"),
+            OsStr::new("seq"),
+            OsStr::new("--output"),
+            OsStr::new("json"),
+            OsStr::new("--stdin-filename"),
+            OsStr::from_bytes(b"bad-\xff.R"),
+            OsStr::new("-"),
+        ],
+        "1:length(x)\n",
+    );
+    assert_json_serialization_failure(output);
+}
+
+// macOS runners reject invalid UTF-8 filenames when creating files.
+#[cfg(target_os = "linux")]
+#[test]
+fn json_serialization_failure_in_file_mode_reports_exit_two_and_no_stdout() {
+    use std::os::unix::ffi::OsStrExt;
+
     let dir = tempdir().unwrap();
     let source = "1:length(x)\n";
     let invalid_path = dir.path().join(OsStr::from_bytes(b"bad-\xff.R"));
@@ -250,26 +272,23 @@ fn json_serialization_failure_reports_exit_two_and_no_stdout() {
     std::fs::write(dir.path().join("a.R"), source).unwrap();
     std::fs::write(&invalid_path, source).unwrap();
     let flags = ["--no-config", "--select", "seq", "--output", "json"].map(OsStr::new);
-    let mut args = flags.to_vec();
-    args.extend([
-        OsStr::new("--stdin-filename"),
-        invalid_path.as_os_str(),
-        OsStr::new("-"),
-    ]);
-    let outputs = [
+    for output in [
         run_lint(flags.into_iter().chain([dir.path().as_os_str()])),
         run_lint(flags.into_iter().chain([invalid_path.as_os_str()])),
-        run_lint_stdin(&args, source),
-    ];
-    for output in outputs {
-        assert_eq!(output.status.code(), Some(2), "{output:?}");
-        assert!(output.stdout.is_empty(), "{output:?}");
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            stderr.contains("failed to serialize lint diagnostics") && stderr.contains("UTF-8"),
-            "{output:?}"
-        );
+    ] {
+        assert_json_serialization_failure(output);
     }
+}
+
+#[cfg(unix)]
+fn assert_json_serialization_failure(output: std::process::Output) {
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    assert!(output.stdout.is_empty(), "{output:?}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("failed to serialize lint diagnostics") && stderr.contains("UTF-8"),
+        "{output:?}"
+    );
 }
 
 #[test]
