@@ -40,7 +40,7 @@
   metadata such as diagnostic codes. Keep the choice of incremental strategy
   (`ReparseKind`) internal if callers only need the resulting tree and
   diagnostics.
-- [ ] Add a formatter entry point that takes source text and a byte range so
+- [x] Add a formatter entry point that takes source text and a byte range so
   embedders can format a selection without managing Rowan or parser versions.
   For parser embedders, document typed traversal and lossless reconstruction as
   guarantees and allow CST shape, raw kind numbers, and recovery details to
