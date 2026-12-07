@@ -18,13 +18,6 @@
 //! Only a lint directive names a rule: `# arity-format` has no lint half, and
 //! `# arity` covers every rule by construction.
 //!
-//! # Deprecated spellings
-//!
-//! `# arity-ignore <rule>: why` and `# arity-ignore-file <rule>: why` are what
-//! the linter shipped with. They still parse, as [`Verb::Skip`] and
-//! [`Verb::SkipFile`] tagged [`Spelling::Deprecated`], so a rule can find and
-//! rewrite them; nothing else should treat them differently.
-//!
 //! This module is the single source of truth for that table. It parses comment
 //! *text* — no tree, no grammar — which is what lets the R walk, the `DESCRIPTION`
 //! walk, and the formatter share it without sharing a node type.
@@ -66,18 +59,6 @@ impl Tool {
             Tool::Lint => "arity-lint",
         }
     }
-}
-
-/// Whether a directive is written the canonical way or in one of the spellings
-/// the linter shipped with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Spelling {
-    /// `# arity-lint skip <rule>: why` and friends.
-    Canonical,
-    /// `# arity-ignore <rule>: why` / `# arity-ignore-file <rule>: why`.
-    /// Honored exactly like the canonical form; only a rule that rewrites them
-    /// should care about the difference.
-    Deprecated,
 }
 
 /// What a directive does, and over what span.
@@ -153,9 +134,6 @@ pub enum MalformedKind {
     /// no rule, and the `# arity` form covers every rule by construction, so a
     /// word there was meant to do something it cannot do.
     UnexpectedWord,
-    /// A verb after the deprecated `arity-ignore`, which spells its own verb —
-    /// a mix of the two spellings.
-    UnexpectedVerb,
 }
 
 /// Which lint rules a directive covers.
@@ -181,15 +159,12 @@ pub enum RuleScope {
 pub struct Directive<'a> {
     pub tool: Tool,
     pub verb: Verb,
-    /// The tool prefix as written — `arity-lint`, `arity-format`, `arity`, or a
-    /// deprecated `arity-ignore`/`arity-ignore-file`. A rule that rewrites the
-    /// spelling replaces exactly these bytes and leaves the rest alone.
+    /// The tool prefix as written.
     pub prefix: TextRange,
     pub scope: RuleScope,
     /// The text after the `:`, trimmed. `None` when there is no `:`, or nothing
     /// but whitespace follows it.
     pub reason: Option<&'a str>,
-    pub spelling: Spelling,
 }
 
 impl Directive<'_> {
@@ -219,33 +194,13 @@ pub enum Parsed<'a> {
 /// Read one `#` comment as a directive.
 ///
 /// `None` for every comment that is not one — including a comment that merely
-/// starts with the word `arity`. A tool prefix (`arity-lint`, `arity-format`,
-/// and the deprecated `arity-ignore`/`arity-ignore-file`) is unambiguous intent,
-/// so a bad tail there yields [`Parsed::Malformed`]; a bare `arity` is only a
-/// directive when a verb follows, because prose about arity is otherwise
-/// indistinguishable from a typo'd one.
+/// starts with the word `arity`. A tool prefix (`arity-lint` or `arity-format`)
+/// with a bad tail yields [`Parsed::Malformed`]. A bare `arity` starts a
+/// directive only when a verb follows.
 pub fn parse(text: &str) -> Option<Parsed<'_>> {
     let hash = text.find('#')?;
     let (body, body_at) = trim_start_at(&text[hash + 1..], hash + 1);
 
-    // The deprecated spellings first, longest prefix first: `arity-ignore-file`
-    // before `arity-ignore`, and both before the canonical prefixes.
-    if let Some((rest, rest_at)) = strip_word(body, body_at, "arity-ignore-file") {
-        return Some(Parsed::Directive(lint_tail(
-            Verb::SkipFile,
-            rest,
-            rest_at,
-            word_range(body_at, "arity-ignore-file"),
-            Spelling::Deprecated,
-        )));
-    }
-    if let Some((rest, rest_at)) = strip_word(body, body_at, "arity-ignore") {
-        return Some(arity_ignore(
-            rest,
-            rest_at,
-            word_range(body_at, "arity-ignore"),
-        ));
-    }
     for (prefix, tool) in [("arity-lint", Tool::Lint), ("arity-format", Tool::Format)] {
         if let Some((rest, rest_at)) = strip_word(body, body_at, prefix) {
             return Some(tool_prefixed(
@@ -302,52 +257,6 @@ pub fn declared_read(text: &str) -> Option<&str> {
     }
 }
 
-/// The deprecated `# arity-ignore …`, which spells its own verb: it *is*
-/// `arity-lint skip`, so a verb after it is a mix of the two spellings.
-fn arity_ignore(rest: &str, rest_at: usize, prefix: TextRange) -> Parsed<'_> {
-    match next_word(rest) {
-        Some(word) if Verb::from_word(word).is_some() => Parsed::Malformed(Malformed {
-            tool: Tool::Lint,
-            kind: MalformedKind::UnexpectedVerb,
-            range: TextRange::at(size(rest_at), size(word.len())),
-            word: word.to_string(),
-        }),
-        _ => Parsed::Directive(lint_tail(
-            Verb::Skip,
-            rest,
-            rest_at,
-            prefix,
-            Spelling::Deprecated,
-        )),
-    }
-}
-
-/// The tail of a lint directive: a rule slot, then an optional reason.
-///
-/// A `:` where the rule ID would go is the blanket form; nothing at all is the
-/// inert one.
-fn lint_tail(
-    verb: Verb,
-    rest: &str,
-    rest_at: usize,
-    prefix: TextRange,
-    spelling: Spelling,
-) -> Directive<'_> {
-    let scope = match parse_rule(rest, rest_at) {
-        Some(rule) => RuleScope::Rule(rule),
-        None if rest.starts_with(':') => RuleScope::All,
-        None => RuleScope::Unnamed,
-    };
-    Directive {
-        tool: Tool::Lint,
-        verb,
-        prefix,
-        scope,
-        reason: parse_reason(rest),
-        spelling,
-    }
-}
-
 /// A canonical `# arity-lint …`, `# arity-format …`, or `# arity …`: the verb is
 /// required, and only a lint directive may name a rule after it.
 fn tool_prefixed(tool: Tool, rest: &str, rest_at: usize, prefix: TextRange) -> Parsed<'_> {
@@ -400,7 +309,6 @@ fn tool_prefixed(tool: Tool, rest: &str, rest_at: usize, prefix: TextRange) -> P
         prefix,
         scope,
         reason: parse_reason(tail),
-        spelling: Spelling::Canonical,
     })
 }
 
@@ -507,7 +415,6 @@ mod tests {
         assert_eq!((d.tool, d.verb), (Tool::Lint, Verb::Skip));
         assert_eq!(d.rule().unwrap().id, "unused-binding");
         assert_eq!(d.reason, Some("documented API"));
-        assert_eq!(d.spelling, Spelling::Canonical);
 
         let d = directive("# arity-lint skip-file unused-binding: codegen");
         assert_eq!((d.tool, d.verb), (Tool::Lint, Verb::SkipFile));
@@ -520,21 +427,15 @@ mod tests {
     }
 
     #[test]
-    fn the_deprecated_spellings_still_parse_and_are_tagged() {
-        let d = directive("# arity-ignore unused-binding: documented API");
-        assert_eq!((d.tool, d.verb), (Tool::Lint, Verb::Skip));
-        assert_eq!(d.rule().unwrap().id, "unused-binding");
-        assert_eq!(d.reason, Some("documented API"));
-        assert_eq!(d.spelling, Spelling::Deprecated);
-
-        let d = directive("# arity-ignore-file unused-binding: codegen");
-        assert_eq!((d.tool, d.verb), (Tool::Lint, Verb::SkipFile));
-        assert_eq!(d.rule().unwrap().id, "unused-binding");
-        assert_eq!(d.spelling, Spelling::Deprecated);
-
-        let d = directive("# arity-ignore-file: noisy");
-        assert_eq!(d.scope, RuleScope::All);
-        assert_eq!(d.spelling, Spelling::Deprecated);
+    fn retired_suppressions_are_comments() {
+        for text in [
+            "# arity-ignore unused-binding: documented API",
+            "# arity-ignore-file unused-binding: codegen",
+            "# arity-ignore-file: noisy",
+            "# arity-ignore skip unused-binding: mixed spellings",
+        ] {
+            assert_eq!(parse(text), None, "{text}");
+        }
     }
 
     #[test]
@@ -621,20 +522,6 @@ mod tests {
     }
 
     #[test]
-    fn a_skip_verb_after_arity_ignore_is_reported() {
-        let m = malformed("# arity-ignore skip unused-binding: mixed spellings");
-        assert_eq!(
-            (m.tool, m.kind),
-            (Tool::Lint, MalformedKind::UnexpectedVerb)
-        );
-        assert_eq!(m.word, "skip");
-        assert_eq!(
-            malformed("# arity-ignore skip-file unused-binding: x").kind,
-            MalformedKind::UnexpectedVerb
-        );
-    }
-
-    #[test]
     fn a_reason_is_optional_and_trimmed() {
         assert_eq!(directive("# arity-format skip").reason, None);
         assert_eq!(directive("# arity-format skip:").reason, None);
@@ -663,9 +550,6 @@ mod tests {
             directive("# arity-lint skip: because").scope,
             RuleScope::All
         );
-        // And the same for the deprecated spellings.
-        assert_eq!(directive("# arity-ignore").scope, RuleScope::Unnamed);
-        assert_eq!(directive("# arity-ignore-file").scope, RuleScope::Unnamed);
     }
 
     #[test]
@@ -714,8 +598,6 @@ mod tests {
         for text in [
             "# arity-lint skip browser: r",
             "#   arity-format   off",
-            "# arity-ignore-file browser: r",
-            "# arity-ignore browser: r",
             "# arity skip: r",
         ] {
             let d = directive(text);
@@ -727,13 +609,6 @@ mod tests {
                 "{text:?} -> {written:?}"
             );
         }
-        let d = directive("# arity-ignore-file browser: r");
-        let start: usize = d.prefix.start().into();
-        let end: usize = d.prefix.end().into();
-        assert_eq!(
-            &"# arity-ignore-file browser: r"[start..end],
-            "arity-ignore-file"
-        );
     }
 
     #[test]
