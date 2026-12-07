@@ -4,21 +4,27 @@ The lossless CST parser, typed AST wrappers, and incremental reparser for the R
 language, extracted from [arity](https://arity.cc).
 
 This crate is the parsing engine behind the `arity` CLI and language server. It
-is published so that other tools can build on it, but its API surface is still
-early and may change between releases; it is versioned independently of the
-`arity` CLI.
+is still pre-1.0 and is versioned independently of the `arity` CLI.
+
+The parser's embedding guarantees are typed traversal through the wrappers in
+`ast` and byte-for-byte reconstruction of R source. Reconstruction preserves
+whitespace, comments, and line endings, even when parsing reports diagnostics.
+The concrete syntax tree's node and token layout, raw `SyntaxKind` numbers, and
+recovery details may change between releases.
 
 ```rust
+use arity_parser::ast::{AssignmentExpr, AstNode, Root};
 use arity_parser::parser::{parse, reconstruct};
 
 let text = "f <- function(x) x + 1\n";
 let output = parse(text);
 assert!(output.diagnostics.is_empty());
+let root = Root::cast(output.cst).unwrap();
+let assignment = root.expressions().find_map(AssignmentExpr::cast).unwrap();
+assert_eq!(assignment.target_name().as_deref(), Some("f"));
+assert_eq!(root.syntax().to_string(), text);
 assert_eq!(reconstruct(text), text);
 ```
-
-The parser preserves all source text (whitespace, comments, roxygen structure),
-so reconstructing any parse tree yields the input byte-for-byte.
 
 Package `NAMESPACE` files use the same lossless CST through a typed surface that
 finds directives only where R permits them and never evaluates conditional

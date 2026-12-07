@@ -19,8 +19,34 @@
 //!   built on the R CST without evaluating conditional directives.
 //! - [`rd`] — an independent, lossless grammar for Rd help source files.
 //!
-//! The parser preserves all source text: `reconstruct(&parse(text).syntax())`
-//! is always `text`.
+//! # Embedding the parser
+//!
+//! The parser's embedding guarantees are typed traversal through the wrappers
+//! in [`ast`] and byte-for-byte reconstruction of R source. Reconstruction
+//! preserves whitespace, comments, and line endings, even when parsing reports
+//! diagnostics. Use [`parser::reconstruct`] with source text or
+//! `output.cst.to_string()` with an existing parse.
+//!
+//! The concrete tree's node and token layout, raw [`syntax::SyntaxKind`]
+//! numbers, and recovery details may change between releases.
+//!
+//! ```
+//! use arity_parser::ast::{AssignmentExpr, AstNode, Root};
+//! use arity_parser::parser::parse;
+//!
+//! let source = "answer <- 42  # keep this comment\r\n";
+//! let output = parse(source);
+//! assert!(output.diagnostics.is_empty());
+//! let root = Root::cast(output.cst).unwrap();
+//! let assignment = root.expressions().find_map(AssignmentExpr::cast).unwrap();
+//! assert_eq!(assignment.target_name().as_deref(), Some("answer"));
+//! assert_eq!(root.syntax().to_string(), source);
+//!
+//! let incomplete = "answer <- (\r\n";
+//! let output = parse(incomplete);
+//! assert!(!output.diagnostics.is_empty());
+//! assert_eq!(output.cst.to_string(), incomplete);
+//! ```
 
 pub mod ast;
 pub mod dcf;
