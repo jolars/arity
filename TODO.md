@@ -29,9 +29,6 @@
 
 ### Before stabilizing the parser and formatter crates
 
-Keep `arity-parser` and `arity-formatter` on independent 0.x release streams
-while this work is open.
-
 - [ ] Add builders and getters to `FormatStyle`, migrate dprint and `arity-r`
   away from struct literals, then make the fields private in the next breaking
   formatter release. Use `ParseOptions` as the precedent for extensible options.
