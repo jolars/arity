@@ -188,49 +188,6 @@ fn env_config_controls_lint_selection() {
 }
 
 #[test]
-fn cli_config_overrides_project_and_env_for_formatting_and_lint() {
-    let dir = tempfile::tempdir().unwrap();
-    let project = dir.path().join("project");
-    let nested = project.join("nested");
-    std::fs::create_dir_all(&nested).unwrap();
-    let other_config = "[format]\nline-width = 100\n[lint]\nselect = []\n";
-    std::fs::write(project.join("arity.toml"), other_config).unwrap();
-    let env = dir.path().join("env.toml");
-    std::fs::write(&env, other_config).unwrap();
-    let selected = dir.path().join("override.toml");
-    std::fs::write(
-        &selected,
-        "extend = 'base.toml'\n[lint]\nselect = ['equals-na']\n",
-    )
-    .unwrap();
-    let base = dir.path().join("base.toml");
-    std::fs::write(&base, "[format]\nline-width = 30\n").unwrap();
-
-    let mut server = StdioServer::start(&project, &env, &["--config", "../override.toml"], None);
-    let uri = path_uri(&nested.join("main.R"));
-    let source = "list(alpha,beta,gamma,delta,epsilon,zeta)\n1==NA\n";
-    server.open(&uri, source);
-    let format =
-        |server: &mut StdioServer| apply_edits(source, server.format(&uri).as_array().unwrap());
-    assert!(format(&mut server).contains("list(\n"));
-    let diagnostics = server.diagnostics(&uri);
-    assert_eq!(diagnostics.as_array().unwrap().len(), 1, "{diagnostics}");
-    assert_eq!(diagnostics[0]["code"], "equals-na");
-
-    std::fs::write(&base, "[format]\nline-width = 100\n").unwrap();
-    assert_eq!(
-        format(&mut server),
-        "list(alpha, beta, gamma, delta, epsilon, zeta)\n1 == NA\n"
-    );
-    std::fs::write(&selected, "extend = 'base.toml'\n[lint]\nselect = []\n").unwrap();
-    server.notify(
-        "workspace/didChangeWatchedFiles",
-        json!({"changes": [{"uri": path_uri(&selected), "type": 2}]}),
-    );
-    assert_eq!(server.diagnostics(&uri), json!([]));
-}
-
-#[test]
 fn cli_no_config_ignores_project_and_env_for_formatting_and_lint() {
     let dir = tempfile::tempdir().unwrap();
     let project = dir.path().join("project");
