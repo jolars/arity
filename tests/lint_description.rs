@@ -2804,6 +2804,20 @@ fn a_directive_suppresses_a_description_finding() {
     assert!(!ids(&text).contains(&"description-duplicate-field"));
 }
 
+#[test]
+fn retired_spellings_do_not_suppress_description_findings() {
+    for directive in [
+        "# arity-ignore description-duplicate-field: deliberate",
+        "# arity-ignore-file description-duplicate-field: deliberate",
+    ] {
+        let text = format!("{COMPLETE_DESCRIPTION}{directive}\nVersion: 0.2.0\n");
+        assert!(
+            ids(&text).contains(&"description-duplicate-field"),
+            "{text}"
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 // The single-file entry point
 // ---------------------------------------------------------------------------

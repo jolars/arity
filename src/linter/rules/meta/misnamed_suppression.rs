@@ -86,7 +86,7 @@ fn report_malformed(bad: &Malformed) -> Diagnostic {
             format!("`{word}` names no verb, so this directive does nothing"),
             format!("say what to do: `# {prefix} skip: <reason>`"),
         ),
-        _ => (
+        MalformedKind::UnexpectedWord => (
             format!("`{word}` is not something a `# {prefix}` directive can take"),
             "a format directive names no rule, and `# arity` covers every rule; \
 write the reason after a `:`"

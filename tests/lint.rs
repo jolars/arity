@@ -9115,6 +9115,17 @@ fn canonical_spelling_suppresses_on_the_next_statement() {
 }
 
 #[test]
+fn retired_spellings_do_not_suppress_r_findings() {
+    for directive in [
+        "# arity-ignore browser: debugging",
+        "# arity-ignore-file browser: debugging",
+    ] {
+        let src = format!("{directive}\nbrowser()\n");
+        assert_eq!(rule_diags(&src, "browser").len(), 1, "{src}");
+    }
+}
+
+#[test]
 fn lint_skip_in_arguments_suppresses_only_the_next_argument() {
     for directive in [
         "# arity-lint skip browser: next argument",
