@@ -1,5 +1,61 @@
 # TODOs
 
+## 1.0.0
+
+### Before tagging the CLI
+
+- [ ] Make the published root `arity` Cargo package binary-only. Keep the
+  implementation accessible to repository tests and tools. Direct Rust
+  embedders to `arity-parser` and `arity-formatter`. Revisit a separate lint
+  crate when a downstream consumer needs in-process linting.
+- [ ] Define `lint --output json` independently of the internal `Diagnostic`
+  type. Preserve the array, field names, severity casing, optional `fix`, and
+  zero-based, end-exclusive UTF-8 byte ranges. Report serialization failures
+  on stderr with exit 2. A non-UTF-8 filename currently drops every finding
+  from stdout and leaves the process at exit 1. Add CLI fixtures for that case,
+  non-ASCII source, syntax errors, fixes, and a clean run. Use a new output mode
+  if a future format needs an incompatible shape.
+- [ ] Honor `--config` and `--no-config` in `arity lsp`. The server currently
+  accepts both flags and still loads the discovered project file. Test the
+  overrides over stdio for formatting and linting.
+- [ ] Test shared `arity.toml` files with `arity-r`. Its config resolver rejects
+  `extend` and `[format] roxygen`, both valid in the CLI. Decide which settings
+  the R package supports and accept valid shared keys outside that subset. Keep
+  typo detection in the CLI and LSP.
+- [ ] Decide whether to retire `# arity-ignore` and `# arity-ignore-file` at
+  1.0 or keep accepting them through 1.x. If removing them, document
+  `arity lint --fix --select deprecated-suppression .` as a pre-upgrade step.
+  Account for configs that name `deprecated-suppression` if removing that rule
+  ID too.
+- [ ] Publish the 1.x compatibility policy for command syntax, stdout and
+  stderr, exit codes, lint JSON, config keys and precedence, lint IDs, directive
+  semantics, and documented LSP settings. Allow formatter output and lint
+  findings to evolve. Reserve new default-enabled rules and deliberate layout
+  changes for minor releases. Guard these contracts with CLI, schema, and LSP
+  tests, and baseline any supported Rust API with `cargo-semver-checks`.
+
+### Before stabilizing the parser and formatter crates
+
+Keep `arity-parser` and `arity-formatter` on independent 0.x release streams
+while this work is open.
+
+- [ ] Add builders and getters to `FormatStyle`, migrate dprint and `arity-r`
+  away from struct literals, then make the fields private in the next breaking
+  formatter release. Use `ParseOptions` as the precedent for extensible options.
+- [ ] Make `FormatError`, `DescriptionFormatError`, and `DeclineReason`
+  non-exhaustive. Provide accessors or extensible variants where error payloads
+  may grow.
+- [ ] Review `SyntaxKind`, `ast::Expr`, and `namespace::DirectiveKind` for
+  non-exhaustive matching. Give `ParseOutput` and `ParseDiagnostic` room for
+  metadata such as diagnostic codes. Keep the choice of incremental strategy
+  (`ReparseKind`) internal if callers only need the resulting tree and
+  diagnostics.
+- [ ] Add a formatter entry point that takes source text and a byte range so
+  embedders can format a selection without managing Rowan or parser versions.
+  For parser embedders, document typed traversal and lossless reconstruction as
+  guarantees and allow CST shape, raw kind numbers, and recovery details to
+  evolve.
+
 ## vscode-R adoption feedback (2026-11-14)
 
 Investigated the seven Arity-specific points in [vscode-R PR
@@ -61,11 +117,6 @@ output and semantic noise. Rule coverage and style options follow those fixes.
   to explicit `lifecycle::deprecate_*()` calls, with documentation annotations
   as supplementary coverage. Keep argument-specific deprecations separate
   from whole-function status, and superseded APIs opt-in.
-
-- [ ] Remove the `# arity-ignore`/`# arity-ignore-file` aliases once
-  `deprecated-suppression` has been out for a release or two. Parser side is one
-  branch each in `crates/arity-parser/src/directive.rs`, plus `Spelling` and the
-  rule itself.
 
 ### Rule-candidate audit: RStudio (2026-10-11)
 
