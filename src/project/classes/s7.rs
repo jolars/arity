@@ -7,7 +7,7 @@ mod bridges;
 pub(super) mod dispatch;
 mod properties;
 
-pub use dispatch::*;
+pub use self::dispatch::*;
 pub(super) use properties::PropertyCall;
 pub use properties::{S7Api, S7Property, S7PropertyUse};
 

@@ -12,8 +12,8 @@ mod dispatch;
 mod editor;
 pub(crate) use editor::{EditorCallable, EditorRead, ObjectHelp, dispatch_labels};
 mod environments;
-pub(crate) use dispatch::apply_dispatch_contexts_with_sites;
-pub use dispatch::{
+pub(crate) use self::dispatch::apply_dispatch_contexts_with_sites;
+pub use self::dispatch::{
     DispatchContexts, DispatchEnvironment, GenericEffect, NamedDispatchEnvironment,
     apply_dispatch_contexts,
 };

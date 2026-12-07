@@ -4,7 +4,7 @@
 
 ### Before tagging the CLI
 
-- [ ] Make the published root `arity` Cargo package binary-only. Keep the
+- [x] Make the published root `arity` Cargo package binary-only. Keep the
   implementation accessible to repository tests and tools. Direct Rust
   embedders to `arity-parser` and `arity-formatter`. Revisit a separate lint
   crate when a downstream consumer needs in-process linting.

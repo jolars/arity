@@ -75,6 +75,10 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings   # warning
 cargo fmt --all -- --check                   # keep changes rustfmt-clean
 ```
 
+The CLI target runs the unit tests for the root package. Integration tests,
+examples, and benchmarks use the unpublished `arity-test-support` crate as
+`arity` to access the same implementation.
+
 The devenv shell installs a pre-commit hook that formats staged Markdown with
 Panache. CI checks the whole repository with the latest release. Without Nix,
 install [Panache](https://github.com/jolars/panache/releases/latest) and run

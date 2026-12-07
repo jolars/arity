@@ -147,6 +147,8 @@ jobs:
 
 ## Crates
 
+The `arity` Cargo package installs the command-line executable.
+
 The parsing and formatting engines are published as standalone crates for use in
 other tools: [`arity-parser`](https://crates.io/crates/arity-parser) (lossless
 CST parser, typed AST wrappers, incremental reparser) and

@@ -1,7 +1,7 @@
+// Shared by the CLI and the repository's unpublished test support crate.
 pub use arity_parser::{ast, dcf, directive, namespace, parser, rd, syntax};
 
 pub mod bench_docs;
-pub mod cli;
 pub mod config;
 pub mod file_discovery;
 pub mod formatter;

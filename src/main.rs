@@ -1,3 +1,7 @@
+mod cli;
+
+include!("modules.rs");
+
 use std::collections::HashMap;
 use std::fs;
 use std::io::{self, Read};
@@ -5,27 +9,27 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 
-use arity::cli::{Cli, ColorChoice, Commands, LintOutput};
-use arity::config::{
+use crate::cli::{Cli, ColorChoice, Commands, LintOutput};
+use crate::config::{
     Config, ConfigError, ConfigSource, DirectoryConfigs, LintConfig, ResolvedConfig,
 };
-use arity::file_discovery::ExcludeFilter;
-use arity::formatter::{
+use crate::file_discovery::ExcludeFilter;
+use crate::formatter::{
     FormatCache, FormatStyle, Formatted, check_paths_with_style_cached,
     format_description_with_style, format_file, format_file_verified, format_verified_with_options,
     format_with_options,
 };
-use arity::incremental::IncrementalDatabase;
-use arity::linter::{
+use crate::incremental::IncrementalDatabase;
+use crate::linter::{
     OutputMode, apply_fixes, check_document, check_document_in_project, render_findings_shared,
 };
-use arity::parser::ParseOptions;
-use arity::parser::parse;
-use arity::rindex::build::{BuildOptions, PackageOutcome, build_index};
-use arity::rindex::cache::{Cache, resolve_cache_root};
-use arity::rindex::discover::{referenced_packages, with_default_packages};
-use arity::rindex::libpaths::LibrarySearch;
-use arity::rindex::provider::{CompositeProvider, IndexedProvider};
+use crate::parser::ParseOptions;
+use crate::parser::parse;
+use crate::rindex::build::{BuildOptions, PackageOutcome, build_index};
+use crate::rindex::cache::{Cache, resolve_cache_root};
+use crate::rindex::discover::{referenced_packages, with_default_packages};
+use crate::rindex::libpaths::LibrarySearch;
+use crate::rindex::provider::{CompositeProvider, IndexedProvider};
 use clap::Parser;
 use std::io::IsTerminal;
 
@@ -214,7 +218,7 @@ fn run_index(
     let packages = match referenced_packages(&scan_paths, &exclude) {
         Ok(pkgs) => with_default_packages(pkgs),
         Err(err) => {
-            eprintln!("error: {}", arity::linter::LintError::from(err));
+            eprintln!("error: {}", crate::linter::LintError::from(err));
             return ExitCode::from(2);
         }
     };
@@ -238,7 +242,7 @@ fn run_index(
             help: config.index.help && !opts.no_help,
             force: opts.force,
             // Consent is the flag or the env var, never a committed setting.
-            attach_probe: opts.attach_probe || arity::rindex::attach_probe::enabled_by_env(),
+            attach_probe: opts.attach_probe || crate::rindex::attach_probe::enabled_by_env(),
         },
         now_unix_secs(),
     );
@@ -279,7 +283,7 @@ fn run_index(
 /// Lint resolution only asks export-membership questions, and only about the
 /// packages a file attaches, so this is the lazy load: `meta.json` up front and
 /// a package file only once something asks about that package.
-fn lint_index(config: &arity::config::Config) -> IndexedProvider {
+fn lint_index(config: &crate::config::Config) -> IndexedProvider {
     let Ok(cache_root) = resolve_cache_root(None, config.index.cache_dir.as_deref()) else {
         return IndexedProvider::empty();
     };
@@ -295,7 +299,7 @@ fn now_unix_secs() -> u64 {
 }
 
 fn run_lsp() -> ExitCode {
-    match arity::lsp::run() {
+    match crate::lsp::run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             eprintln!("error: language server exited: {err}");
@@ -358,7 +362,7 @@ fn run_init(force: bool, out: OutputOptions) -> ExitCode {
         Ok(anchor) => anchor,
         Err(code) => return code,
     };
-    let path = anchor.join(arity::config::CONFIG_FILE_NAME);
+    let path = anchor.join(crate::config::CONFIG_FILE_NAME);
     if path.exists() && !force {
         eprintln!(
             "error: {} already exists; pass --force to overwrite",
@@ -602,9 +606,9 @@ fn run_parse(
 
     if file
         .or(stdin_filename.as_deref())
-        .is_some_and(arity::file_discovery::is_rd_file)
+        .is_some_and(crate::file_discovery::is_rd_file)
     {
-        let output = arity::rd::parse(&input);
+        let output = crate::rd::parse(&input);
         let lossless = !verify || output.cst.text().to_string() == input;
         return report_parse(&output.cst, &output.diagnostics, quiet, lossless);
     }
@@ -616,7 +620,7 @@ fn run_parse(
 
 fn report_parse(
     cst: &impl std::fmt::Debug,
-    diagnostics: &[arity::parser::ParseDiagnostic],
+    diagnostics: &[crate::parser::ParseDiagnostic],
     quiet: bool,
     lossless: bool,
 ) -> ExitCode {
@@ -654,7 +658,7 @@ const CACHE_SUPPORTED: bool = true;
 type FileConfigs = HashMap<PathBuf, Arc<ResolvedConfig>>;
 
 struct ConfiguredFiles {
-    discovered: arity::file_discovery::DiscoveredFiles,
+    discovered: crate::file_discovery::DiscoveredFiles,
     configs: FileConfigs,
     resolver: Arc<Mutex<DirectoryConfigs>>,
 }
@@ -666,7 +670,7 @@ fn discover_configured(
     source: &ConfigOptions,
     excludes: &ExcludeOptions,
     anchor: &Path,
-) -> Result<ConfiguredFiles, arity::file_discovery::FileDiscoveryError> {
+) -> Result<ConfiguredFiles, crate::file_discovery::FileDiscoveryError> {
     let resolver = Arc::new(Mutex::new(DirectoryConfigs::new(
         anchor.to_path_buf(),
         source.explicit.clone(),
@@ -676,7 +680,7 @@ fn discover_configured(
     )));
     let walk_resolver = resolver.clone();
     let cwd = anchor.to_path_buf();
-    let files = arity::file_discovery::collect_source_files_filtered(
+    let files = crate::file_discovery::collect_source_files_filtered(
         paths,
         move |path, is_dir, explicit| {
             let absolute = if path.is_absolute() {
@@ -695,7 +699,7 @@ fn discover_configured(
     for path in files.r.iter().chain(&files.description) {
         let directory = path.parent().unwrap_or(anchor);
         let resolved = directories.resolve(directory).map_err(|message| {
-            arity::file_discovery::FileDiscoveryError::WalkError {
+            crate::file_discovery::FileDiscoveryError::WalkError {
                 path: directory.to_path_buf(),
                 message,
             }
@@ -735,7 +739,7 @@ fn run_format_files(
         ..
     } = match discover_configured(paths, source, excludes, anchor) {
         Ok(files) => files,
-        Err(arity::file_discovery::FileDiscoveryError::UnsupportedFilePath { path })
+        Err(crate::file_discovery::FileDiscoveryError::UnsupportedFilePath { path })
             if !modes.check =>
         {
             eprintln!(
@@ -760,7 +764,7 @@ fn run_format_files(
     discovered
         .description
         .retain(|path| configs[path].config.format.description);
-    let files = arity::formatter::merge(discovered);
+    let files = crate::formatter::merge(discovered);
     if files.is_empty() {
         if excludes.force {
             return ExitCode::SUCCESS;
@@ -789,7 +793,7 @@ fn run_format_files(
     if !modes.check {
         return run_format_write_paths(&files, modes.verify, &styles, out);
     }
-    let mut combined = arity::formatter::CheckResult {
+    let mut combined = crate::formatter::CheckResult {
         checked_files: 0,
         changed_files: Vec::new(),
         outdated_directives: Vec::new(),
@@ -879,7 +883,7 @@ fn run_format(
                 "`--check` reports on files and cannot read from stdin",
             );
         }
-        return run_format_check(Err(arity::formatter::CheckError::MissingPaths), out);
+        return run_format_check(Err(crate::formatter::CheckError::MissingPaths), out);
     }
 
     inputs_or_exit(&paths, "format", FORMAT_MISSING_INPUT);
@@ -896,7 +900,7 @@ fn run_format(
     // as R — the one door into the formatter with no path to classify on.
     if stdin_filename
         .as_deref()
-        .is_some_and(arity::file_discovery::is_description_file)
+        .is_some_and(crate::file_discovery::is_description_file)
     {
         // `[format] description = false` reaches stdin too. Falling through
         // would reflow DCF as R, which is the corruption the key exists to
@@ -913,7 +917,7 @@ fn run_format(
     // default from the working directory, the same anchor config
     // discovery uses.
     let options = ParseOptions::default().with_roxygen_markdown_default(
-        arity::project::description::roxygen_markdown_default_for_dir(&anchor),
+        crate::project::description::roxygen_markdown_default_for_dir(&anchor),
     );
     let formatted = match if modes.verify {
         format_verified_with_options(&input, style, &options).map_err(|err| err.to_string())
@@ -969,7 +973,7 @@ fn format_description_stdin(input: &str, style: FormatStyle, verify: bool) -> Ex
 }
 
 fn run_format_check(
-    result: Result<arity::formatter::CheckResult, arity::formatter::CheckError>,
+    result: Result<crate::formatter::CheckResult, crate::formatter::CheckError>,
     out: OutputOptions,
 ) -> ExitCode {
     match result {
@@ -1031,7 +1035,7 @@ fn run_format_check(
 ///
 /// A failure is an error even under `--quiet` — it is why the run is about to
 /// exit 2. A skip is a warning, matching how `arity lint` reports the same file.
-fn report_unchecked(failed: &[arity::formatter::FailedFile], skipped: &[PathBuf], quiet: bool) {
+fn report_unchecked(failed: &[crate::formatter::FailedFile], skipped: &[PathBuf], quiet: bool) {
     for failure in failed {
         eprintln!("error: {failure}");
     }
@@ -1059,7 +1063,7 @@ fn run_format_write_paths(
     // all, and `merge` sorts by path, so a package's `DESCRIPTION` sorts before
     // its `R/` and would reliably preempt everything the user asked about.
     let mut failed = 0usize;
-    let mut markdown = arity::project::description::MarkdownDefaultResolver::new();
+    let mut markdown = crate::project::description::MarkdownDefaultResolver::new();
     for path in files {
         let style = styles[path];
         let input = match fs::read_to_string(path) {
@@ -1168,9 +1172,9 @@ fn run_lint(
     };
     let mut cli_config = LintConfig::default();
     apply_lint_overrides(&mut cli_config, &overrides);
-    let (_, unknown) = arity::linter::rules::ResolvedRules::resolve(&cli_config);
+    let (_, unknown) = crate::linter::rules::ResolvedRules::resolve(&cli_config);
     if let Some(rule) = unknown.into_iter().next() {
-        eprintln!("error: {}", arity::linter::LintError::UnknownRule { rule });
+        eprintln!("error: {}", crate::linter::LintError::UnknownRule { rule });
         return ExitCode::from(2);
     }
     let ConfiguredFiles {
@@ -1180,12 +1184,12 @@ fn run_lint(
     } = match discover_configured(paths, config_source, &excludes, &anchor) {
         Ok(files) => files,
         Err(err) => {
-            eprintln!("error: {}", arity::linter::LintError::from(err));
+            eprintln!("error: {}", crate::linter::LintError::from(err));
             return ExitCode::from(2);
         }
     };
     if discovered.r.is_empty() && discovered.description.is_empty() && !excludes.force {
-        eprintln!("error: {}", arity::linter::LintError::NoFiles);
+        eprintln!("error: {}", crate::linter::LintError::NoFiles);
         return ExitCode::from(2);
     }
     let mut lint_configs = HashMap::new();
@@ -1196,11 +1200,11 @@ fn run_lint(
         }
         let mut config = resolved.config.lint.clone();
         apply_lint_overrides(&mut config, &overrides);
-        let (_, unknown) = arity::linter::rules::ResolvedRules::resolve(&config);
+        let (_, unknown) = crate::linter::rules::ResolvedRules::resolve(&config);
         if let Some(rule) = unknown.first() {
             eprintln!(
                 "error: {}",
-                arity::linter::LintError::UnknownRule { rule: rule.clone() }
+                crate::linter::LintError::UnknownRule { rule: rule.clone() }
             );
             return ExitCode::from(2);
         }
@@ -1235,7 +1239,7 @@ fn run_lint(
             .entry(resolved.config.index.cache_dir.clone())
             .or_insert_with(|| Arc::new(lint_index(&resolved.config)));
     }
-    match arity::linter::check::check_files_with_scope_configs(
+    match crate::linter::check::check_files_with_scope_configs(
         discovered,
         &|path| &lint_configs[&(Arc::as_ptr(&configs[path]) as usize)],
         &|path| &indexes[&configs[path].config.index.cache_dir],
@@ -1259,9 +1263,9 @@ fn run_lint(
             let mut all_findings = Vec::new();
             for report in &result.reports {
                 match report.status {
-                    arity::linter::LintStatus::Clean => {}
-                    arity::linter::LintStatus::Findings { .. }
-                    | arity::linter::LintStatus::ParseDiagnostics { .. } => {
+                    crate::linter::LintStatus::Clean => {}
+                    crate::linter::LintStatus::Findings { .. }
+                    | crate::linter::LintStatus::ParseDiagnostics { .. } => {
                         all_findings.extend(report.diagnostics.iter().cloned());
                     }
                 }
@@ -1312,7 +1316,7 @@ fn apply_fixes_to_paths(
     files: &[PathBuf],
     configs: &FileConfigs,
     lint_configs: &HashMap<usize, LintConfig>,
-    scope_floor: &impl Fn(&Path) -> Option<arity::config::CompatVersion>,
+    scope_floor: &impl Fn(&Path) -> Option<crate::config::CompatVersion>,
     include_unsafe: bool,
     out: OutputOptions,
 ) -> Option<ExitCode> {
@@ -1331,7 +1335,7 @@ fn apply_fixes_to_paths(
                     .workspace()
                     .is_some_and(|ws| ws.members(db).contains(&active))
                 {
-                    arity::linter::check::seed_workspace_for_with_floors(
+                    crate::linter::check::seed_workspace_for_with_floors(
                         db,
                         &absolute_path,
                         active,
@@ -1374,7 +1378,7 @@ fn fix_file(
     path: &Path,
     config: &LintConfig,
     include_unsafe: bool,
-    seed: impl FnOnce(&mut IncrementalDatabase, arity::incremental::SourceFile),
+    seed: impl FnOnce(&mut IncrementalDatabase, crate::incremental::SourceFile),
 ) -> io::Result<usize> {
     let content = fs::read_to_string(path)?;
     let active = db.upsert_file(path, content.as_str());
@@ -1453,7 +1457,7 @@ fn fix_source(
 /// Map the CLI output choice to the renderer's [`OutputMode`] and emit the
 /// findings: JSON goes to stdout (machine-readable), human formats to stderr.
 fn emit_findings(
-    findings: &[arity::linter::Diagnostic],
+    findings: &[crate::linter::Diagnostic],
     output: LintOutput,
     color: ColorChoice,
     source_for: &dyn Fn(&PathBuf) -> Option<Arc<str>>,
