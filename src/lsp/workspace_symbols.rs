@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use super::*;
 use crate::incremental::{
     IncrementalDb, SourceFile, file_class_source, parsed_tree_root, semantic_model,
@@ -6,12 +8,20 @@ use crate::project::graph::workspace_project;
 use crate::project::project_classes;
 
 #[derive(PartialEq, Eq)]
-pub(crate) struct WorkspaceObjectSymbol {
+struct WorkspaceObjectSymbol {
     name: String,
     kind: LspSymbolKind,
     selection: TextRange,
     binding: Option<TextRange>,
     container: Option<String>,
+    qualified_name: Option<String>,
+}
+
+#[derive(Default, PartialEq, Eq)]
+pub(crate) struct WorkspaceObjectFile {
+    declarations: Vec<WorkspaceObjectSymbol>,
+    /// Definition spans presented by these declarations.
+    replaced_bindings: HashSet<TextRange>,
 }
 
 /// Query-independent presentation for a single workspace file. Keep these
@@ -22,12 +32,12 @@ fn workspace_symbol_declarations(
     db: &dyn IncrementalDb,
     source: SourceFile,
     path: PathBuf,
-) -> Arc<[WorkspaceObjectSymbol]> {
+) -> Arc<WorkspaceObjectFile> {
     let index = project_classes(db);
     let Some(file) = index.file(&path) else {
         return Arc::default();
     };
-    oop::presentation::declarations(
+    let declarations: Vec<_> = oop::presentation::declarations(
         &parsed_tree_root(db, source),
         semantic_model(db, source),
         &file.facts,
@@ -38,13 +48,22 @@ fn workspace_symbol_declarations(
     .into_iter()
     .filter(|decl| decl.top_level)
     .map(|decl| WorkspaceObjectSymbol {
+        qualified_name: decl
+            .container
+            .as_ref()
+            .map(|container| format!("{container} {}", decl.name)),
         name: decl.name,
         kind: decl.kind,
         selection: decl.selection,
         binding: decl.binding,
         container: decl.container,
     })
-    .collect()
+    .collect();
+    let replaced_bindings = declarations.iter().filter_map(|decl| decl.binding).collect();
+    Arc::new(WorkspaceObjectFile {
+        declarations,
+        replaced_bindings,
+    })
 }
 
 /// Reuse the ordered, query-independent class symbols across searches. The
@@ -52,7 +71,7 @@ fn workspace_symbol_declarations(
 #[salsa::tracked(returns(ref))]
 pub(crate) fn workspace_object_symbols(
     db: &dyn IncrementalDb,
-) -> Vec<(PathBuf, Arc<[WorkspaceObjectSymbol]>)> {
+) -> BTreeMap<PathBuf, Arc<WorkspaceObjectFile>> {
     let project = workspace_project(db);
     let index = project_classes(db);
     project
@@ -68,8 +87,8 @@ pub(crate) fn workspace_object_symbols(
             {
                 return None;
             }
-            let declarations = workspace_symbol_declarations(db, member.file, member.path.clone());
-            (!declarations.is_empty()).then(|| (member.path.clone(), Arc::clone(declarations)))
+            let file = workspace_symbol_declarations(db, member.file, member.path.clone());
+            (!file.declarations.is_empty()).then(|| (member.path.clone(), Arc::clone(file)))
         })
         .collect()
 }
@@ -91,25 +110,46 @@ pub(crate) fn workspace_symbols_via_db(
     let needle = query.to_lowercase();
     salsa::Cancelled::catch(AssertUnwindSafe(|| {
         let hits = snapshot.workspace_symbols(|name| fuzzy_subsequence(&needle, name));
-        let matching_bindings: std::collections::HashSet<_> = hits
-            .iter()
-            .map(|(_, _, path, range)| (path.as_path(), *range))
-            .collect();
-        let mut replaced_bindings = std::collections::HashSet::new();
-        let mut objects = Vec::new();
-        for (path, declarations) in snapshot.workspace_object_symbols() {
-            for decl in declarations.iter() {
-                let binding_matched = decl.binding.is_some_and(|binding| {
-                    replaced_bindings.insert((path.clone(), binding));
-                    matching_bindings.contains(&(path.as_path(), binding))
+        let object_files = snapshot.workspace_object_symbols();
+        // Carry matches on original binding names over to their declarations.
+        let mut matched_bindings = BTreeMap::<&Path, HashSet<TextRange>>::new();
+        let mut symbols = Vec::with_capacity(hits.len());
+        for (name, kind, path, range) in hits {
+            if let Some((path, _)) = object_files
+                .get_key_value(&path)
+                .filter(|(_, file)| file.replaced_bindings.contains(&range))
+            {
+                if !needle.is_empty() {
+                    matched_bindings
+                        .entry(path.as_path())
+                        .or_default()
+                        .insert(range);
+                }
+            } else if let Some(location) = location_in(snapshot, &path, range, encoding) {
+                symbols.push(WorkspaceSymbol {
+                    name,
+                    kind: match kind {
+                        DefKind::Function => LspSymbolKind::FUNCTION,
+                        DefKind::Value => LspSymbolKind::VARIABLE,
+                    },
+                    tags: None,
+                    container_name: None,
+                    location: OneOf::Left(location),
+                    data: None,
                 });
-                let qualified_match = decl.container.as_ref().is_some_and(|container| {
-                    fuzzy_subsequence(&needle, &format!("{container} {}", decl.name))
-                });
-                if (binding_matched || fuzzy_subsequence(&needle, &decl.name) || qualified_match)
+            }
+        }
+        for (path, file) in object_files {
+            let matched = matched_bindings.get(path.as_path());
+            for decl in &file.declarations {
+                let binding_matched = decl
+                    .binding
+                    .is_some_and(|binding| matched.is_some_and(|hits| hits.contains(&binding)));
+                let search_name = decl.qualified_name.as_deref().unwrap_or(&decl.name);
+                if (binding_matched || fuzzy_subsequence(&needle, search_name))
                     && let Some(location) = location_in(snapshot, path, decl.selection, encoding)
                 {
-                    objects.push(WorkspaceSymbol {
+                    symbols.push(WorkspaceSymbol {
                         name: decl.name.clone(),
                         kind: decl.kind,
                         tags: None,
@@ -120,24 +160,7 @@ pub(crate) fn workspace_symbols_via_db(
                 }
             }
         }
-        hits.into_iter()
-            .filter(|(_, _, path, range)| !replaced_bindings.contains(&(path.clone(), *range)))
-            .filter_map(|(name, kind, path, range)| {
-                let location = location_in(snapshot, &path, range, encoding)?;
-                Some(WorkspaceSymbol {
-                    name,
-                    kind: match kind {
-                        DefKind::Function => LspSymbolKind::FUNCTION,
-                        DefKind::Value => LspSymbolKind::VARIABLE,
-                    },
-                    tags: None,
-                    container_name: None,
-                    location: OneOf::Left(location),
-                    data: None,
-                })
-            })
-            .chain(objects)
-            .collect()
+        symbols
     }))
     .unwrap_or_default()
 }
@@ -240,6 +263,21 @@ mod tests {
                 PositionEncoding::Utf16
             )),
             ["read"]
+        );
+    }
+
+    #[test]
+    fn workspace_search_matches_a_replaced_binding_only_in_its_own_file() {
+        let snapshot = workspace("G <- R6::R6Class('Display')", "G <- 1");
+        let symbols = workspace_symbols_via_db(&snapshot, "G", PositionEncoding::Utf16);
+        assert_eq!(names(&symbols), ["G", "Display"]);
+        assert_eq!(
+            location_of(&symbols, "G").uri,
+            uri::from_path(&ws_path("b.R")).unwrap()
+        );
+        assert_eq!(
+            location_of(&symbols, "Display").uri,
+            uri::from_path(&ws_path("a.R")).unwrap()
         );
     }
 

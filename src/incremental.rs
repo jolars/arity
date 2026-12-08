@@ -2204,7 +2204,7 @@ impl Analysis {
 
     pub(crate) fn workspace_object_symbols(
         &self,
-    ) -> &[(PathBuf, Arc<[crate::lsp::WorkspaceObjectSymbol]>)] {
+    ) -> &BTreeMap<PathBuf, Arc<crate::lsp::WorkspaceObjectFile>> {
         crate::lsp::workspace_object_symbols(&self.0)
     }
 
