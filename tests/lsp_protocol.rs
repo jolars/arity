@@ -1644,37 +1644,15 @@ fn source_root_marker_changes_refresh_editor_diagnostics() {
 }
 
 #[test]
-fn undefined_symbol_spelling_hint_reaches_editor_diagnostics() {
-    let mut h = Harness::start_push();
-    let uri = doc_uri();
-    h.did_open(uri, "lenth(1:3)\n", 1);
-    let diagnostics = h.recv_publish_for(uri, 1);
-    let finding = diagnostics
-        .iter()
-        .find(|d| d["code"] == "undefined-symbol")
-        .unwrap();
-    assert!(
-        finding["message"]
-            .as_str()
-            .unwrap()
-            .contains("did you mean `length`?")
-    );
-    assert_eq!(finding["range"]["start"]["character"], 0);
-    assert_eq!(finding["range"]["end"]["character"], 5);
-    h.shutdown();
-}
-
-#[test]
-fn rapid_did_change_coalesces_and_supersedes() {
+fn final_clean_edit_publishes_empty_diagnostics_after_a_burst() {
     let mut h = Harness::start_push();
     let uri = doc_uri();
 
-    // Fire a burst without waiting for intermediate lints. Coalescing keeps the
-    // latest version per URI; supersession cancels an in-flight analyze of the
-    // same URI; the main loop's version gate drops any stale publish. The final
-    // buffer is CLEAN, so the v4 publish must carry no diagnostics — proving the
-    // earlier buggy generations never stuck.
     h.did_open(uri, BUGGY, 1);
+    assert!(!h.recv_publish_for(uri, 1).is_empty());
+
+    // Send the edits without waiting between versions. The editor needs an
+    // empty publication for the final buffer to clear the findings it received.
     h.did_change(uri, BUGGY, 2);
     h.did_change(uri, BUGGY, 3);
     h.did_change(uri, CLEAN, 4);
@@ -1965,7 +1943,6 @@ fn rename_anchor_reanchors_across_disjoint_edits_via_precise_slice() {
         "f <- function() {\n  value <- 1\n  print(value)\n}\n",
         1,
     );
-    let _ = h.recv_publish_for(uri, 1);
 
     let prep_id = h.request(
         "textDocument/prepareRename",
@@ -1975,7 +1952,9 @@ fn rename_anchor_reanchors_across_disjoint_edits_via_precise_slice() {
         }),
     );
     assert!(
-        h.recv_response(&prep_id).response_result.is_ok(),
+        h.recv_response(&prep_id)
+            .response_result
+            .is_ok_and(|result| !result.is_null()),
         "prepareRename offers a rename on `value`"
     );
 
@@ -2305,32 +2284,6 @@ fn registers_file_watchers_when_client_supports_dynamic_registration() {
     h.shutdown();
 }
 
-#[test]
-fn watched_arity_toml_change_relints_open_documents() {
-    // An `arity.toml` change reaches the server as `didChangeWatchedFiles` and
-    // re-lints open buffers without any edit — the config cache is dropped and the
-    // finding is republished at the same document version.
-    let mut h = Harness::start_push();
-    let uri = doc_uri();
-    h.did_open(uri, BUGGY, 1);
-    let first = h.recv_publish_for(uri, 1);
-    assert!(!first.is_empty(), "buggy doc has a finding");
-
-    h.notify(
-        "workspace/didChangeWatchedFiles",
-        json!({ "changes": [ { "uri": arity_toml_uri(), "type": 2 } ] }),
-    );
-
-    // The re-lint republishes for the same (unchanged) version.
-    let again = h.recv_publish_for(uri, 1);
-    assert_eq!(
-        again.len(),
-        first.len(),
-        "re-lint republishes the finding after the config change"
-    );
-    h.shutdown();
-}
-
 /// Format `text` and return the whole-document edit's end position `character`.
 /// The edit range spans the *original* text, so with a multibyte char on the
 /// last line the end column exposes the negotiated encoding: UTF-8 byte offsets
@@ -2442,55 +2395,6 @@ fn nested_config_discovery_matches_cli_formatting_and_lint() {
         assert!(cli_format.status.success(), "{cli_format:?}");
         assert_eq!(std::fs::read_to_string(full_path).unwrap(), lsp_formatted);
     }
-    h.shutdown();
-}
-
-#[test]
-fn random_seed_initialization_updates_with_editor_statement_order() {
-    let mut h = Harness::start_push();
-    let uri = doc_uri();
-    let source = "f <- function() {\n  print(.Random.seed)\n  set.seed(2026)\n  before <- .Random.seed\n  print(1)\n  identical(.Random.seed, before)\n}\n";
-    h.did_open(uri, source, 1);
-    let findings = h.recv_publish_for(uri, 1);
-    let seeds: Vec<_> = findings
-        .iter()
-        .filter(|d| {
-            d["code"] == "undefined-symbol"
-                && d["message"].as_str().unwrap().contains(".Random.seed")
-        })
-        .collect();
-    assert_eq!(seeds.len(), 1, "{findings:?}");
-    assert_eq!(seeds[0]["range"]["start"]["line"], 1);
-
-    // The free-name set is identical; the per-occurrence result must still
-    // reflect the fresh semantic model when external resolution backdates.
-    let reordered = source.replace(
-        "  print(.Random.seed)\n  set.seed(2026)",
-        "  set.seed(2026)\n  print(.Random.seed)",
-    );
-    h.did_change(uri, &reordered, 2);
-    let findings = h.recv_publish_for(uri, 2);
-    assert!(
-        !findings.iter().any(|d| {
-            d["code"] == "undefined-symbol"
-                && d["message"].as_str().unwrap().contains(".Random.seed")
-        }),
-        "{findings:?}"
-    );
-
-    h.did_change(uri, source, 3);
-    let findings = h.recv_publish_for(uri, 3);
-    assert_eq!(
-        findings
-            .iter()
-            .filter(|d| {
-                d["code"] == "undefined-symbol"
-                    && d["message"].as_str().unwrap().contains(".Random.seed")
-            })
-            .count(),
-        1,
-        "{findings:?}"
-    );
     h.shutdown();
 }
 

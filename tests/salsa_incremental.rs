@@ -3838,6 +3838,58 @@ fn body_edit_does_not_rerun_external_resolution() {
 }
 
 #[test]
+fn random_seed_diagnostics_follow_statement_order_after_edits() {
+    use arity::config::LintConfig;
+    use arity::linter::check_document_in_project;
+    use arity::rindex::provider::CompositeProvider;
+
+    let source = "f <- function() {\n  print(.Random.seed)\n  set.seed(2026)\n  before <- .Random.seed\n  print(1)\n  identical(.Random.seed, before)\n}\n";
+    let reordered = source.replace(
+        "  print(.Random.seed)\n  set.seed(2026)",
+        "  set.seed(2026)\n  print(.Random.seed)",
+    );
+    let (mut db, file) = script_one(source);
+    let path = db.file_path(file).unwrap().to_path_buf();
+    db.set_library_index(IndexedProvider::empty());
+    let config = LintConfig::default();
+    let provider = CompositeProvider::base_only();
+    let seed_diagnostics = |db: &mut IncrementalDatabase| {
+        check_document_in_project(db, &path, file, &config, &provider)
+            .unwrap()
+            .into_iter()
+            .filter(|finding| {
+                finding.rule == "undefined-symbol" && finding.message.body.contains(".Random.seed")
+            })
+            .map(|finding| usize::from(finding.range.start()))
+            .collect::<Vec<_>>()
+    };
+
+    let first_read = source.find(".Random.seed").unwrap();
+    db.clear_query_log();
+    assert_eq!(seed_diagnostics(&mut db), [first_read]);
+    assert!(
+        db.query_log()
+            .iter()
+            .any(|entry| entry.kind == QueryKind::ExternalResolution)
+    );
+
+    // The edit leaves external resolution cached, but the per-occurrence
+    // diagnostic must still follow the new statement order.
+    db.clear_query_log();
+    db.set_file_text(file, reordered);
+    assert!(seed_diagnostics(&mut db).is_empty());
+    assert!(
+        db.query_log()
+            .iter()
+            .all(|entry| entry.kind != QueryKind::ExternalResolution),
+        "external resolution should stay cached across the edit"
+    );
+
+    db.set_file_text(file, source);
+    assert_eq!(seed_diagnostics(&mut db), [first_read]);
+}
+
+#[test]
 fn swapping_library_index_invalidates_resolution() {
     // The complement: replacing the library index re-runs resolution (it is a
     // real dependency) without touching the text-derived queries (parse/model).
