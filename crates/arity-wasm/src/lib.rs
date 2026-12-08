@@ -43,21 +43,18 @@ fn format_impl(
     indent_width: Option<u32>,
     roxygen: Option<bool>,
 ) -> Result<String, String> {
-    let mut style = FormatStyle::default();
-    for (name, value, target) in [
-        ("line-width", line_width, &mut style.line_width),
-        ("indent-width", indent_width, &mut style.indent_width),
-    ] {
-        if let Some(value) = value {
-            if !(1..=1000).contains(&value) {
-                return Err(format!("{name} must be between 1 and 1000, got {value}"));
-            }
-            *target = value as usize;
+    for (name, value) in [("line-width", line_width), ("indent-width", indent_width)] {
+        if let Some(value) = value
+            && !(1..=1000).contains(&value)
+        {
+            return Err(format!("{name} must be between 1 and 1000, got {value}"));
         }
     }
-    if let Some(roxygen) = roxygen {
-        style.roxygen = roxygen;
-    }
+    let defaults = FormatStyle::default();
+    let style = defaults
+        .with_line_width(line_width.map_or(defaults.line_width(), |width| width as usize))
+        .with_indent_width(indent_width.map_or(defaults.indent_width(), |width| width as usize))
+        .with_roxygen(roxygen.unwrap_or(defaults.roxygen()));
     arity_formatter::format_with_style(input, style).map_err(|error| error.to_string())
 }
 
@@ -137,11 +134,9 @@ mod tests {
     #[test]
     fn custom_options_match_the_formatter() {
         let source = "f=function(x,y){list(first=x,second=y,third=x+y)}\n";
-        let style = FormatStyle {
-            line_width: 30,
-            indent_width: 4,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default()
+            .with_line_width(30)
+            .with_indent_width(4);
         let formatted = format_impl(source, Some(30), Some(4), None).unwrap();
         assert_eq!(formatted, format_with_style(source, style).unwrap());
         assert!(formatted.contains("\n    "));
@@ -179,10 +174,7 @@ mod tests {
         let source = "#' A title\n#' @param x   Some input.\nf=function(x){x}\n";
         let formatted = format_impl(source, None, None, Some(false)).unwrap();
         assert!(formatted.starts_with("#' A title\n#' @param x   Some input.\n"));
-        let style = FormatStyle {
-            roxygen: false,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default().with_roxygen(false);
         assert_eq!(formatted, format_with_style(source, style).unwrap());
     }
 
