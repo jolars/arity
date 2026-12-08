@@ -24,11 +24,11 @@
 )]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct FormatStyle {
-    pub line_width: usize,
-    pub indent_width: usize,
-    pub line_ending: LineEnding,
+    line_width: usize,
+    indent_width: usize,
+    line_ending: LineEnding,
     /// Whether to format roxygen `#'` blocks. When false, their source layout is preserved.
-    pub roxygen: bool,
+    roxygen: bool,
 }
 
 impl Default for FormatStyle {
