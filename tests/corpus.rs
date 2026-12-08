@@ -303,12 +303,12 @@ fn check_description(raw: &str) -> DcfOutcome {
 
     let first = match catch_unwind(AssertUnwindSafe(|| format_description(raw))) {
         Ok(Ok(out)) => out,
-        // A refusal and a parse error are both "we deliberately did nothing".
-        Ok(Err(
-            DescriptionFormatError::ParseErrors { .. } | DescriptionFormatError::Declined(_),
-        )) => {
+        Ok(Err(err))
+            if err.is_decline() || matches!(err, DescriptionFormatError::ParseErrors { .. }) =>
+        {
             return DcfOutcome::Skipped;
         }
+        Ok(Err(err)) => return DcfOutcome::Failed(DcfFailure::FormatError(err.to_string())),
         Err(panic) => {
             return DcfOutcome::Failed(DcfFailure::Panic(format!("format: {}", panic_msg(&panic))));
         }
