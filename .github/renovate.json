@@ -51,13 +51,6 @@
       "assignAutomerge": false
     },
     {
-      "description": "Keep the minimum Rust version aligned with Cargo.toml.",
-      "matchManagers": ["github-actions"],
-      "matchFileNames": [".github/workflows/build-and-test.yml"],
-      "matchDepNames": ["rust"],
-      "enabled": false
-    },
-    {
       "description": "Keep the VS Code types aligned with the oldest supported VS Code API.",
       "matchManagers": ["npm"],
       "matchFileNames": ["editors/code/package.json"],
