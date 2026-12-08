@@ -34,7 +34,7 @@
 - [ ] Migrate dprint and `arity-r` to the builders after a formatter release
   ships them. Make the fields private in the following breaking formatter
   release.
-- [ ] Make `FormatError`, `DescriptionFormatError`, and `DeclineReason`
+- [x] Make `FormatError`, `DescriptionFormatError`, and `DeclineReason`
   non-exhaustive. Provide accessors or extensible variants where error payloads
   may grow.
 - [ ] Review `SyntaxKind`, `ast::Expr`, and `namespace::DirectiveKind` for
