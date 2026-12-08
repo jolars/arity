@@ -8,7 +8,8 @@
 //! Both are hand-registered: a fixture directory not listed here does not run.
 
 use arity_formatter::formatter::{
-    DescriptionFormatError, FormatStyle, format_description, format_description_with_style,
+    DeclineReason, DescriptionFormatError, FormatStyle, format_description,
+    format_description_with_style,
 };
 use arity_parser::dcf;
 use insta::assert_snapshot;
@@ -189,11 +190,17 @@ fn a_narrow_line_width_still_wraps_prose() {
 fn a_decline_is_distinguishable_from_a_parse_error() {
     let declined = format_description("Package: p\n\nPackage: q\n").expect_err("refused");
     assert!(declined.is_decline());
-    assert!(matches!(declined, DescriptionFormatError::Declined(_)));
+    assert!(matches!(
+        declined,
+        DescriptionFormatError::Declined(DeclineReason::MultipleRecords { count: 2, .. })
+    ));
 
     let broken = format_description("Package: p\ngarbage\n").expect_err("refused");
     assert!(!broken.is_decline());
-    assert!(matches!(broken, DescriptionFormatError::ParseErrors { .. }));
+    assert!(matches!(
+        broken,
+        DescriptionFormatError::ParseErrors { count: 1, .. }
+    ));
 }
 
 #[test]

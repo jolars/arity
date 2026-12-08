@@ -24,15 +24,21 @@ use crate::ast::{
 use crate::parser::{ParseOptions, parse_with_options};
 use crate::syntax::{RLanguage, SyntaxKind, SyntaxNode};
 
+/// Why R source could not be formatted.
+///
+/// In downstream matches, use a wildcard arm for future variants and `..`
+/// when reading named fields.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum FormatError {
-    ParseErrors {
-        count: usize,
-    },
-    UnsupportedConstruct {
-        kind: SyntaxKind,
-        snippet: String,
-    },
+    /// The parser reported diagnostics.
+    #[non_exhaustive]
+    ParseErrors { count: usize },
+    /// The formatter does not support this syntax kind.
+    #[non_exhaustive]
+    UnsupportedConstruct { kind: SyntaxKind, snippet: String },
+    /// The formatter could not safely interpret the construct.
+    #[non_exhaustive]
     AmbiguousConstruct {
         context: &'static str,
         snippet: String,

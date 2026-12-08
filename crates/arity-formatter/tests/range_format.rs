@@ -54,7 +54,8 @@ fn source_range_rejects_parse_errors_outside_the_selection() {
     assert!(matches!(
         format_source_range(source, 0..4, FormatStyle::default()),
         Err(RangeFormatError::Format(FormatError::ParseErrors {
-            count: 1..
+            count: 1..,
+            ..
         }))
     ));
 }

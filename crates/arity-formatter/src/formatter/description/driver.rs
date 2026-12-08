@@ -15,9 +15,14 @@ use crate::formatter::style::{FormatStyle, apply_line_ending};
 const INDENT: &str = "    ";
 
 /// Why a `DESCRIPTION` was not formatted.
+///
+/// In downstream matches, use a wildcard arm for future variants and `..`
+/// when reading named fields.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DescriptionFormatError {
     /// Not valid DCF. `read.dcf` would reject it too.
+    #[non_exhaustive]
     ParseErrors { count: usize },
     /// Valid input the formatter deliberately leaves alone.
     Declined(DeclineReason),
@@ -27,18 +32,26 @@ pub enum DescriptionFormatError {
 ///
 /// Each variant is a case where restyling could change what R reads, not merely
 /// how it looks. Refusing is always safe; guessing never is.
+///
+/// In downstream matches, use a wildcard arm for future variants and `..`
+/// when reading named fields.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DeclineReason {
     /// Valid DCF, but not a `DESCRIPTION`: reordering across a record boundary
     /// would move a field from one record to another.
+    #[non_exhaustive]
     MultipleRecords { count: usize },
     /// Sorting would make the last occurrence—and therefore the field's
     /// effective value—arbitrary.
+    #[non_exhaustive]
     DuplicateField { name: String },
     /// `Package : p` declares a field named `"Package "`. Re-emitting `Package:`
     /// would rename it.
+    #[non_exhaustive]
     NameWhitespace { name: String },
     /// The file declares an encoding we would have to guess at to re-wrap.
+    #[non_exhaustive]
     Encoding { declared: String },
     /// A line `read.dcf` would choke on.
     MalformedLine,
