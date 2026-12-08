@@ -76,7 +76,7 @@ jobs:
       - name: Install Rust 1.89
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.89"
+          toolchain: "1.100"
 
       - name: Cache cargo registry
         uses: actions/cache@v6
