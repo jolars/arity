@@ -55,7 +55,12 @@ fn desc_compat_report() {
     }
 
     let at_desc_width = measure(&rscript, &driver, &cases, DESC_LINE_WIDTH);
-    let at_our_width = measure(&rscript, &driver, &cases, FormatStyle::default().line_width);
+    let at_our_width = measure(
+        &rscript,
+        &driver,
+        &cases,
+        FormatStyle::default().line_width(),
+    );
 
     if at_desc_width.compared == 0 {
         eprintln!("desc-compat: `desc` could not process any case; skipping.");
@@ -79,10 +84,7 @@ struct Measurement {
 }
 
 fn measure(rscript: &Path, driver: &Path, cases: &[(String, String)], width: usize) -> Measurement {
-    let style = FormatStyle {
-        line_width: width,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default().with_line_width(width);
     let mut out = Measurement {
         width,
         ..Measurement::default()

@@ -29,9 +29,11 @@
 
 ### Before stabilizing the parser and formatter crates
 
-- [ ] Add builders and getters to `FormatStyle`, migrate dprint and `arity-r`
-  away from struct literals, then make the fields private in the next breaking
-  formatter release. Use `ParseOptions` as the precedent for extensible options.
+- [x] Add builders and getters to `FormatStyle` and migrate callers in this
+  repository.
+- [ ] Migrate dprint and `arity-r` to the builders after a formatter release
+  ships them. Make the fields private in the following breaking formatter
+  release.
 - [ ] Make `FormatError`, `DescriptionFormatError`, and `DeclineReason`
   non-exhaustive. Provide accessors or extensible variants where error payloads
   may grow.

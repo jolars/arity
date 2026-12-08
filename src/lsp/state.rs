@@ -2483,14 +2483,14 @@ mod cancellation_gate {
         let uri = uri::from_path(&nested.join("main.R")).expect("file URI");
         let (mut state, _rig) = test_state();
 
-        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width, 60);
+        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width(), 60);
 
         let nearer = nested.join("arity.toml");
         std::fs::write(&nearer, "[format]\nline-width = 40\n").expect("write nearer config");
-        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width, 40);
+        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width(), 40);
 
         std::fs::remove_file(nearer).expect("remove nearer config");
-        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width, 60);
+        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width(), 60);
     }
 
     #[test]
@@ -2504,7 +2504,7 @@ mod cancellation_gate {
         let uri = uri::from_path(&repo.path().join("main.R")).expect("file URI");
         let (mut state, _rig) = test_state();
 
-        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width, 60);
+        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width(), 60);
         state.on_watched_files_changed(DidChangeWatchedFilesParams {
             changes: vec![lsp_types::FileEvent {
                 uri: uri::from_path(&base).expect("base URI"),
@@ -2513,10 +2513,10 @@ mod cancellation_gate {
         });
         assert!(state.config_cache.is_empty());
         std::fs::write(&base, "[format]\nline-width = 100\n").expect("change inherited config");
-        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width, 100);
+        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width(), 100);
         std::fs::write(&base, "[format]\nline-width = 90\n")
             .expect("change inherited config again");
-        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width, 90);
+        assert_eq!(state.resolve_settings(&uri).unwrap().style.line_width(), 90);
     }
 
     #[test]

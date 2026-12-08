@@ -200,10 +200,7 @@ fn main() {
     // The wholesale case the fallback exists for: every line differs, so hunks
     // would be a hunk per line and the single replacement is what comes back.
     let crlf = clean.replace('\n', "\r\n");
-    let force_lf = FormatStyle {
-        line_ending: LineEnding::Lf,
-        ..style
-    };
+    let force_lf = style.with_line_ending(LineEnding::Lf);
     row("CRLF, line ending forced LF", &crlf, force_lf, iters, true);
     println!();
 }

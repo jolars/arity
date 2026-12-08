@@ -1037,7 +1037,7 @@ fn format_roxygen_defaults_to_enabled_and_can_be_disabled() {
     let disabled: arity::config::Config =
         toml::from_str("[format]\nroxygen = false\n").expect("parses");
     assert!(!disabled.format.roxygen);
-    assert!(!arity::formatter::FormatStyle::from(&disabled.format).roxygen);
+    assert!(!arity::formatter::FormatStyle::from(&disabled.format).roxygen());
 }
 
 #[test]

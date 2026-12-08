@@ -312,15 +312,9 @@ mod tests {
     fn different_styles_use_different_files() {
         let tmp = tempfile::tempdir().unwrap();
         let a = FormatStyle::default();
-        let b = FormatStyle {
-            line_width: 120,
-            ..FormatStyle::default()
-        };
+        let b = FormatStyle::default().with_line_width(120);
         assert_ne!(cache_path(tmp.path(), &a), cache_path(tmp.path(), &b));
-        let c = FormatStyle {
-            roxygen: false,
-            ..FormatStyle::default()
-        };
+        let c = FormatStyle::default().with_roxygen(false);
         assert_ne!(cache_path(tmp.path(), &a), cache_path(tmp.path(), &c));
     }
 

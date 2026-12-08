@@ -167,9 +167,9 @@ mod tests {
             ..Default::default()
         };
         let style = settings.to_format_style();
-        assert_eq!(style.line_width, 100);
+        assert_eq!(style.line_width(), 100);
         // Unset field keeps the built-in default.
-        assert_eq!(style.indent_width, FormatStyle::default().indent_width);
+        assert_eq!(style.indent_width(), FormatStyle::default().indent_width());
     }
 
     #[test]
@@ -194,12 +194,12 @@ mod tests {
         };
         // arity.toml present → editor settings ignored entirely.
         let style = resolve_format_style(&config, true, &editor);
-        assert_eq!(style.line_width, 70);
-        assert_eq!(style.indent_width, FormatStyle::default().indent_width);
-        assert!(!style.roxygen);
+        assert_eq!(style.line_width(), 70);
+        assert_eq!(style.indent_width(), FormatStyle::default().indent_width());
+        assert!(!style.roxygen());
         // No config file → editor settings apply over defaults.
         let fallback = resolve_format_style(&Config::default(), false, &editor);
-        assert_eq!(fallback.line_width, 120);
-        assert_eq!(fallback.indent_width, 8);
+        assert_eq!(fallback.line_width(), 120);
+        assert_eq!(fallback.indent_width(), 8);
     }
 }

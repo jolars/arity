@@ -636,12 +636,11 @@ fn default_exclude() -> Vec<String> {
 
 impl From<&FormatConfig> for FormatStyle {
     fn from(config: &FormatConfig) -> Self {
-        FormatStyle {
-            line_width: config.line_width as usize,
-            indent_width: config.indent_width as usize,
-            line_ending: config.line_ending.into(),
-            roxygen: config.roxygen,
-        }
+        FormatStyle::default()
+            .with_line_width(config.line_width as usize)
+            .with_indent_width(config.indent_width as usize)
+            .with_line_ending(config.line_ending.into())
+            .with_roxygen(config.roxygen)
     }
 }
 
@@ -1184,16 +1183,16 @@ mod tests {
     fn parses_minimal_format_section() {
         let config = parse("[format]\nline-width = 100\n").expect("parse");
         let style = FormatStyle::from(&config.format);
-        assert_eq!(style.line_width, 100);
-        assert_eq!(style.indent_width, 2);
+        assert_eq!(style.line_width(), 100);
+        assert_eq!(style.indent_width(), 2);
     }
 
     #[test]
     fn parses_indent_width() {
         let config = parse("[format]\nindent-width = 4\n").expect("parse");
         let style = FormatStyle::from(&config.format);
-        assert_eq!(style.indent_width, 4);
-        assert_eq!(style.line_width, 80);
+        assert_eq!(style.indent_width(), 4);
+        assert_eq!(style.line_width(), 80);
     }
 
     #[test]
@@ -1201,7 +1200,7 @@ mod tests {
         let config = parse("[format]\n").expect("parse");
         assert_eq!(config.format.line_ending, LineEndingConfig::Auto);
         let style = FormatStyle::from(&config.format);
-        assert_eq!(style.line_ending, LineEnding::Auto);
+        assert_eq!(style.line_ending(), LineEnding::Auto);
     }
 
     #[test]
