@@ -16,10 +16,7 @@ fn source_range_returns_a_replacement_with_utf8_byte_offsets() {
     let selected = source.find("function").unwrap();
     let statement_start = source.find("f<-").unwrap();
     let statement_end = source.find('}').unwrap() + 1;
-    let style = FormatStyle {
-        indent_width: 4,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default().with_indent_width(4);
 
     let RangeFormatEdit { range, text, .. } =
         format_source_range(&source, selected..selected + "function".len(), style)
@@ -177,10 +174,7 @@ fn disabled_roxygen_formatting_preserves_selected_comment_block() {
     assert!(parsed.diagnostics.is_empty());
     let start = text.find("#' title").unwrap();
     let range = TextRange::new(TextSize::new(start as u32), TextSize::new(start as u32));
-    let style = FormatStyle {
-        roxygen: false,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default().with_roxygen(false);
     let formatted = format_range(&parsed.cst, range, style, text)
         .expect("range formatting should succeed")
         .expect("selected block should produce a range");
@@ -235,10 +229,7 @@ fn comment_alignment_declines_when_padding_would_overflow() {
     let (text, range) = parse_marked(marked);
     let parsed = parse(&text);
     assert!(parsed.diagnostics.is_empty());
-    let style = FormatStyle {
-        line_width: 48,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default().with_line_width(48);
     let formatted = format_range(&parsed.cst, range, style, &text)
         .expect("format_range failed")
         .expect("emits an edit");

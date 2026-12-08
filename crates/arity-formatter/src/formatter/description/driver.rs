@@ -8,7 +8,7 @@ use crate::formatter::style::{FormatStyle, apply_line_ending};
 ///
 /// Four spaces is the file format's convention — `desc`, `usethis`, and
 /// effectively every package on CRAN write it — and it is deliberately **not**
-/// [`FormatStyle::indent_width`], which configures R-code nesting depth. Someone
+/// [`FormatStyle::indent_width()`], which configures R-code nesting depth. Someone
 /// who sets `indent-width = 2` for their R sources is not asking for two-space
 /// `DESCRIPTION` continuations, and coupling them would also make the embedded-R
 /// width budget depend on the same knob it feeds.
@@ -98,7 +98,7 @@ pub fn format_description(input: &str) -> Result<String, DescriptionFormatError>
 
 /// Format `DESCRIPTION` text.
 ///
-/// Only [`FormatStyle::line_width`] and [`FormatStyle::line_ending`] apply;
+/// Only [`FormatStyle::line_width()`] and [`FormatStyle::line_ending()`] apply;
 /// `indent_width` is an R-code concern and the continuation indent is fixed at
 /// four spaces.
 pub fn format_description_with_style(
@@ -134,7 +134,7 @@ pub fn format_description_with_style(
 
     let mut out = lines.join("\n");
     out.push('\n');
-    Ok(apply_line_ending(&out, style.line_ending.resolve(input)))
+    Ok(apply_line_ending(&out, style.line_ending().resolve(input)))
 }
 
 fn render(plan: &plan::Plan, style: FormatStyle) -> Vec<String> {
@@ -215,10 +215,8 @@ mod tests {
 
     #[test]
     fn the_line_ending_style_overrides_the_source() {
-        let style = FormatStyle {
-            line_ending: crate::formatter::style::LineEnding::Crlf,
-            ..FormatStyle::default()
-        };
+        let style =
+            FormatStyle::default().with_line_ending(crate::formatter::style::LineEnding::Crlf);
         assert_eq!(
             format_description_with_style("Package: p\n", style).expect("formats"),
             "Package: p\r\n"

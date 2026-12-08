@@ -314,11 +314,9 @@ fn anonymous_function_bodies_can_stay_compact() {
 fn function_body_style_is_stable_across_widths_and_indentation() {
     for line_width in [20, 80, 120] {
         for indent_width in [2, 4] {
-            let style = FormatStyle {
-                line_width,
-                indent_width,
-                ..FormatStyle::default()
-            };
+            let style = FormatStyle::default()
+                .with_line_width(line_width)
+                .with_indent_width(indent_width);
             let pad = " ".repeat(indent_width);
             for input in ["f <- function(x) x + 1\n", "f <- function(x) { x + 1 }\n"] {
                 assert_eq!(reconstruct(input), input);
@@ -368,10 +366,7 @@ fn preserves_comment_only_lines() {
 fn disabled_roxygen_formatting_preserves_nested_comment_layout() {
     let input = "f<-function(){\n   #'  Keep   this spacing\n   #' | a | b |\n   #' |---|---|\n   x<-1+2\n}\n";
     let expected = "f <- function() {\n   #'  Keep   this spacing\n   #' | a | b |\n   #' |---|---|\n  x <- 1 + 2\n}\n";
-    let style = FormatStyle {
-        roxygen: false,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default().with_roxygen(false);
     let formatted = format_with_style(input, style).expect("format should succeed");
     assert_eq!(formatted, expected);
     assert_eq!(format_with_style(&formatted, style).unwrap(), expected);
@@ -381,10 +376,7 @@ fn disabled_roxygen_formatting_preserves_nested_comment_layout() {
 fn disabled_roxygen_formatting_preserves_comment_inside_call() {
     let input = "x<-list(\n  a=1,\n  #'  Keep   this spacing\n  b=2\n)\n";
     let expected = "x <- list(\n  a = 1,\n  #'  Keep   this spacing\n  b = 2\n)\n";
-    let style = FormatStyle {
-        roxygen: false,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default().with_roxygen(false);
     assert_eq!(format_with_style(input, style).unwrap(), expected);
 }
 
@@ -407,10 +399,7 @@ fn explicit_default_style_matches_default_format() {
 
 #[test]
 fn reflows_around_line_spanning_verbatim_chunks() {
-    let style = FormatStyle {
-        line_width: 32,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default().with_line_width(32);
     let cases = [
         (
             "#' lead \\verb{abcdefghij\n#' klmnopqrst} after some words\nf <- function() NULL\n",
@@ -435,11 +424,9 @@ fn reflows_around_line_spanning_verbatim_chunks() {
 #[test]
 fn wraps_binary_expression_when_width_is_exceeded() {
     let input = "alpha <- beta + gamma_delta\n";
-    let style = FormatStyle {
-        line_width: 17,
-        indent_width: 2,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default()
+        .with_line_width(17)
+        .with_indent_width(2);
     let expected = "alpha <- beta +\n  gamma_delta\n";
     let formatted = format_with_style(input, style).expect("format should succeed");
     assert_eq!(formatted, expected);
@@ -462,11 +449,9 @@ fn formats_magrittr_pipe_like_native_pipe() {
 #[test]
 fn wraps_call_arguments_when_width_is_exceeded() {
     let input = "call(first_arg, second_argument, third)\n";
-    let style = FormatStyle {
-        line_width: 22,
-        indent_width: 2,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default()
+        .with_line_width(22)
+        .with_indent_width(2);
     let expected = "call(\n  first_arg,\n  second_argument,\n  third\n)\n";
     let formatted = format_with_style(input, style).expect("format should succeed");
     assert_eq!(formatted, expected);
@@ -478,11 +463,9 @@ fn wraps_call_arguments_when_width_is_exceeded() {
 #[test]
 fn preserves_trailing_comments_when_wrapping_calls() {
     let input = "fn_name(argument, second) # keep\n";
-    let style = FormatStyle {
-        line_width: 18,
-        indent_width: 2,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default()
+        .with_line_width(18)
+        .with_indent_width(2);
     let expected = "fn_name(\n  argument,\n  second\n) # keep\n";
     let formatted = format_with_style(input, style).expect("format should succeed");
     assert_eq!(formatted, expected);
@@ -494,11 +477,9 @@ fn preserves_trailing_comments_when_wrapping_calls() {
 #[test]
 fn block_contents_are_width_aware() {
     let input = "if (x) { total <- alpha + gamma_delta }\n";
-    let style = FormatStyle {
-        line_width: 20,
-        indent_width: 2,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default()
+        .with_line_width(20)
+        .with_indent_width(2);
     let expected = "if (x) {\n  total <- alpha +\n    gamma_delta\n}\n";
     let formatted = format_with_style(input, style).expect("format should succeed");
     assert_eq!(formatted, expected);
@@ -529,11 +510,9 @@ fn trailing_function_conditional_body_is_stable_across_styles() {
     ];
     for line_width in [80, 100, 120] {
         for indent_width in [2, 4] {
-            let style = FormatStyle {
-                line_width,
-                indent_width,
-                ..FormatStyle::default()
-            };
+            let style = FormatStyle::default()
+                .with_line_width(line_width)
+                .with_indent_width(indent_width);
             for input in &inputs {
                 assert_eq!(reconstruct(input), *input);
                 let formatted = format_verified_with_style(input, style).unwrap_or_else(|err| {

@@ -177,10 +177,7 @@ fn declined_fixtures_are_refused() {
 #[test]
 fn a_narrow_line_width_still_wraps_prose() {
     let input = "Package: p\nDescription: alpha beta gamma delta epsilon zeta\n";
-    let style = FormatStyle {
-        line_width: 30,
-        ..FormatStyle::default()
-    };
+    let style = FormatStyle::default().with_line_width(30);
     let formatted = format_description_with_style(input, style).expect("formats");
     assert_eq!(
         formatted,

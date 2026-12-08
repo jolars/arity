@@ -673,11 +673,11 @@ fn link_label_leaks(node: &SyntaxNode) -> bool {
 /// Build the IR for a `ROXYGEN_BLOCK` at the given nesting `indent`.
 pub(super) fn ir_roxygen_block(node: &SyntaxNode, indent: usize, ctx: FormatContext) -> Ir {
     let style = ctx.style();
-    if !style.roxygen {
+    if !style.roxygen() {
         let prefix = source_indent(node);
         return Ir::skipped(format!("{prefix}{node}"));
     }
-    let indent_cols = indent * style.indent_width;
+    let indent_cols = indent * style.indent_width();
 
     // The block's resolved markdown mode keys whether an unescaped `%` in prose is
     // a live Rd comment (non-markdown) that reflow must not move text across.
@@ -691,7 +691,7 @@ pub(super) fn ir_roxygen_block(node: &SyntaxNode, indent: usize, ctx: FormatCont
     let mut example = ExampleBody::default();
     let mut in_examples = false;
     let mut in_fence = false;
-    let lw = style.line_width;
+    let lw = style.line_width();
 
     // Flush all pending accumulators (only one is ever non-empty at a time). A
     // `SectionUnit` decides inline-vs-form-2 here from its buffered first paragraph
@@ -1327,13 +1327,10 @@ impl ExampleBody {
         }
 
         let budget = style
-            .line_width
+            .line_width()
             .saturating_sub(indent_cols + marker.len() + 1)
             .max(1);
-        let body_style = FormatStyle {
-            line_width: budget,
-            ..style
-        };
+        let body_style = style.with_line_width(budget);
 
         match format_with_style(&source, body_style) {
             Ok(formatted) => {

@@ -11,7 +11,7 @@ use crate::formatter::style::FormatStyle;
 pub(super) fn render(field: &FieldPlan, style: FormatStyle, indent: &str) -> Vec<String> {
     let name = field.name.as_str();
     match &field.body {
-        FieldBody::Wrapped(value) => wrap::fill(name, value, style.line_width, indent),
+        FieldBody::Wrapped(value) => wrap::fill(name, value, style.line_width(), indent),
         FieldBody::CommaList(entries) => comma_list(name, entries, indent),
         FieldBody::OrderedList(tokens) => ordered_list(name, tokens, indent),
         FieldBody::RCode(source) => rcode::render(name, source, style, indent)

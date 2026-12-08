@@ -229,8 +229,8 @@ impl Writer {
 impl Printer {
     pub(crate) fn new(style: FormatStyle) -> Self {
         Self {
-            line_width: style.line_width,
-            indent_unit: style.indent_width,
+            line_width: style.line_width(),
+            indent_unit: style.indent_width(),
         }
     }
 
@@ -841,10 +841,7 @@ mod tests {
 
     #[test]
     fn flat_choice_counts_the_rest_of_the_line() {
-        let printer = Printer::new(FormatStyle {
-            line_width: 7,
-            ..FormatStyle::default()
-        });
+        let printer = Printer::new(FormatStyle::default().with_line_width(7));
         let ir = Ir::concat([Ir::flat_choice(Ir::text("short"), block()), Ir::text("123")]);
         assert_eq!(printer.print(&ir), "{\n  body\n}123");
     }
@@ -853,12 +850,10 @@ mod tests {
     fn line_suffix_is_zero_width_and_keeps_a_group_flat() {
         // A group whose flat form fits at 80 only because the trailing comment is
         // not counted: `aaaa || bbbb` (12 cols) fits, the comment does not.
-        let style = FormatStyle {
-            line_width: 14,
-            indent_width: 2,
-            line_ending: LineEnding::Lf,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default()
+            .with_line_width(14)
+            .with_indent_width(2)
+            .with_line_ending(LineEnding::Lf);
         let printer = Printer::new(style);
         let group = Ir::group(Ir::concat([
             Ir::text("aaaa"),
@@ -946,12 +941,10 @@ mod tests {
 
     #[test]
     fn suffix_run_stays_unaligned_if_padding_would_overflow() {
-        let style = FormatStyle {
-            line_width: 14,
-            indent_width: 2,
-            line_ending: LineEnding::Lf,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default()
+            .with_line_width(14)
+            .with_indent_width(2)
+            .with_line_ending(LineEnding::Lf);
         let printer = Printer::new(style);
         let ir = Ir::concat([
             Ir::text("a"),
@@ -966,12 +959,10 @@ mod tests {
     #[test]
     fn hug_group_expands_when_prefix_does_not_fit() {
         // A narrow line forces even the short prefix `f(a, {` to break.
-        let style = FormatStyle {
-            line_width: 5,
-            indent_width: 2,
-            line_ending: LineEnding::Lf,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default()
+            .with_line_width(5)
+            .with_indent_width(2)
+            .with_line_ending(LineEnding::Lf);
         let printer = Printer::new(style);
         assert_eq!(
             printer.print(&hug_call()),
@@ -1024,12 +1015,10 @@ mod tests {
         // The inner group cannot fit flat (long >> width), but the conditional
         // group's first-line measurement lets it break naturally: `f(` fits
         // and the inner emits its own newline.
-        let style = FormatStyle {
-            line_width: 10,
-            indent_width: 2,
-            line_ending: LineEnding::Lf,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default()
+            .with_line_width(10)
+            .with_indent_width(2)
+            .with_line_ending(LineEnding::Lf);
         let printer = Printer::new(style);
         let ir = Ir::conditional_group([nested_breakable_group(20)]);
         assert_eq!(printer.print(&ir), "f(\n  xxxxxxxxxxxxxxxxxxxx\n)");
@@ -1040,12 +1029,10 @@ mod tests {
         // A long literal in the candidate's first line itself blows the budget
         // before any nested group can break: fall to Break mode for the same
         // (single) candidate.
-        let style = FormatStyle {
-            line_width: 5,
-            indent_width: 2,
-            line_ending: LineEnding::Lf,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default()
+            .with_line_width(5)
+            .with_indent_width(2)
+            .with_line_ending(LineEnding::Lf);
         let printer = Printer::new(style);
         // Candidate: `verylong` then a Line. In Flat: `verylong ` overflows;
         // in Break: the Line becomes a newline.
@@ -1059,12 +1046,10 @@ mod tests {
 
     #[test]
     fn conditional_group_picks_first_fitting_candidate() {
-        let style = FormatStyle {
-            line_width: 6,
-            indent_width: 2,
-            line_ending: LineEnding::Lf,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default()
+            .with_line_width(6)
+            .with_indent_width(2)
+            .with_line_ending(LineEnding::Lf);
         let printer = Printer::new(style);
         // c0 doesn't fit; c1 fits; c2 (fallback) never reached.
         let c0 = Ir::text("toolongtofit");
@@ -1076,12 +1061,10 @@ mod tests {
 
     #[test]
     fn conditional_group_falls_back_to_last_in_break_mode() {
-        let style = FormatStyle {
-            line_width: 4,
-            indent_width: 2,
-            line_ending: LineEnding::Lf,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default()
+            .with_line_width(4)
+            .with_indent_width(2)
+            .with_line_ending(LineEnding::Lf);
         let printer = Printer::new(style);
         // Neither earlier candidate fits; the last is rendered broken (its
         // `Line` becomes a newline).

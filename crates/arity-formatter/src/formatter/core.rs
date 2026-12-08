@@ -204,7 +204,7 @@ fn format_node_with_ignored_directive(
     }
     Ok(apply_line_ending(
         &formatted,
-        style.line_ending.resolve(source),
+        style.line_ending().resolve(source),
     ))
 }
 
@@ -404,7 +404,7 @@ pub fn format_range(
         .end();
 
     let mut text = Printer::new(style).print_at(&rendered.ir, base_indent);
-    if !style.roxygen
+    if !style.roxygen()
         && let [NodeOrToken::Node(node)] = lines[first_line]
             .iter()
             .filter(|element| !is_trivia_kind(element.kind()))
@@ -420,7 +420,7 @@ pub fn format_range(
     while text.ends_with('\n') {
         text.pop();
     }
-    let text = apply_line_ending(&text, style.line_ending.resolve(source));
+    let text = apply_line_ending(&text, style.line_ending().resolve(source));
 
     Ok(Some(RangeFormatted {
         range: TextRange::new(start, end),
@@ -1112,10 +1112,7 @@ mod tests {
     #[test]
     fn line_ending_auto_mirrors_source() {
         use crate::formatter::LineEnding;
-        let style = FormatStyle {
-            line_ending: LineEnding::Auto,
-            ..FormatStyle::default()
-        };
+        let style = FormatStyle::default().with_line_ending(LineEnding::Auto);
         // A CRLF source round-trips to CRLF output; an LF source stays LF.
         assert_eq!(
             format_with_style("x<-1\r\ny<-2\r\n", style).unwrap(),
@@ -1130,18 +1127,12 @@ mod tests {
     #[test]
     fn line_ending_explicit_overrides_source() {
         use crate::formatter::LineEnding;
-        let crlf = FormatStyle {
-            line_ending: LineEnding::Crlf,
-            ..FormatStyle::default()
-        };
+        let crlf = FormatStyle::default().with_line_ending(LineEnding::Crlf);
         assert_eq!(
             format_with_style("x<-1\ny<-2\n", crlf).unwrap(),
             "x <- 1\r\ny <- 2\r\n"
         );
-        let lf = FormatStyle {
-            line_ending: LineEnding::Lf,
-            ..FormatStyle::default()
-        };
+        let lf = FormatStyle::default().with_line_ending(LineEnding::Lf);
         assert_eq!(
             format_with_style("x<-1\r\ny<-2\r\n", lf).unwrap(),
             "x <- 1\ny <- 2\n"

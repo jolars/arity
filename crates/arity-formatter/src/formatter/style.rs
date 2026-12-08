@@ -1,3 +1,21 @@
+/// Formatting options for R source and `DESCRIPTION` files.
+///
+/// Start with [`FormatStyle::default`] and override the options you need.
+///
+/// ```
+/// use arity_formatter::{FormatStyle, LineEnding};
+///
+/// let style = FormatStyle::default()
+///     .with_line_width(100)
+///     .with_indent_width(4)
+///     .with_line_ending(LineEnding::Lf)
+///     .with_roxygen(false);
+///
+/// assert_eq!(style.line_width(), 100);
+/// assert_eq!(style.indent_width(), 4);
+/// assert_eq!(style.line_ending(), LineEnding::Lf);
+/// assert!(!style.roxygen());
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "serde",
@@ -21,6 +39,56 @@ impl Default for FormatStyle {
             line_ending: LineEnding::default(),
             roxygen: true,
         }
+    }
+}
+
+impl FormatStyle {
+    /// Return the target line width.
+    pub fn line_width(&self) -> usize {
+        self.line_width
+    }
+
+    /// Set the target line width.
+    #[must_use]
+    pub fn with_line_width(mut self, width: usize) -> Self {
+        self.line_width = width;
+        self
+    }
+
+    /// Return the number of spaces per indentation level in R code.
+    pub fn indent_width(&self) -> usize {
+        self.indent_width
+    }
+
+    /// Set the number of spaces per indentation level in R code.
+    #[must_use]
+    pub fn with_indent_width(mut self, width: usize) -> Self {
+        self.indent_width = width;
+        self
+    }
+
+    /// Return the line ending preference.
+    pub fn line_ending(&self) -> LineEnding {
+        self.line_ending
+    }
+
+    /// Set the line ending preference.
+    #[must_use]
+    pub fn with_line_ending(mut self, ending: LineEnding) -> Self {
+        self.line_ending = ending;
+        self
+    }
+
+    /// Return whether roxygen blocks are formatted.
+    pub fn roxygen(&self) -> bool {
+        self.roxygen
+    }
+
+    /// Set whether to format roxygen blocks. When false, their source layout is preserved.
+    #[must_use]
+    pub fn with_roxygen(mut self, enabled: bool) -> Self {
+        self.roxygen = enabled;
+        self
     }
 }
 

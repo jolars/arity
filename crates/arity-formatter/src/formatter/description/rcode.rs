@@ -21,13 +21,11 @@ pub(super) fn render(
     style: FormatStyle,
     indent: &str,
 ) -> Option<Vec<String>> {
-    let budget = FormatStyle {
-        line_width: style.line_width.saturating_sub(indent.len()).max(1),
-        // We split the result on '\n'; the document's real line ending is
-        // applied once, at the very end of the outer pass.
-        line_ending: LineEnding::Lf,
-        ..style
-    };
+    // We split the result on '\n'; the document's real line ending is
+    // applied once, at the very end of the outer pass.
+    let budget = style
+        .with_line_width(style.line_width().saturating_sub(indent.len()).max(1))
+        .with_line_ending(LineEnding::Lf);
     let formatted = format_with_style(source, budget).ok()?;
     let lines: Vec<String> = formatted
         .trim_end_matches('\n')
@@ -48,7 +46,8 @@ pub(super) fn render(
     // Inline iff the whole thing is one line that still fits after the key. The
     // decision reads the single formatted result rather than re-formatting at an
     // inline budget: a width search is where oscillation would come from.
-    if lines.len() == 1 && name.chars().count() + 2 + lines[0].chars().count() <= style.line_width {
+    if lines.len() == 1 && name.chars().count() + 2 + lines[0].chars().count() <= style.line_width()
+    {
         return Some(vec![format!("{name}: {}", lines[0])]);
     }
 
