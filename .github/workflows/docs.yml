@@ -40,9 +40,7 @@ jobs:
           # Page modification dates and sitemap entries use Git history.
           fetch-depth: 0
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
+        run: rustup toolchain install
       - name: Install wasm-pack
         uses: taiki-e/install-action@v2
         with:
