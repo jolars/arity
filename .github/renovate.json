@@ -50,6 +50,13 @@
       "assignAutomerge": false
     },
     {
+      "description": "Update the Air parser test dependency manually.",
+      "matchManagers": ["cargo"],
+      "matchFileNames": ["crates/arity-parser/Cargo.toml"],
+      "matchPackageNames": ["air_r_parser"],
+      "enabled": false
+    },
+    {
       "description": "Keep the VS Code types aligned with the oldest supported VS Code API.",
       "matchManagers": ["npm"],
       "matchFileNames": ["editors/code/package.json"],
