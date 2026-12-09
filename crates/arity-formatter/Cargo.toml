@@ -2,7 +2,7 @@
 name = "arity-formatter"
 version = "0.9.1"
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.89"
 readme = "README.md"
 description = "Deterministic, rule-based formatter for the R language"
 license.workspace = true
