@@ -37,11 +37,10 @@
 - [x] Make `FormatError`, `DescriptionFormatError`, and `DeclineReason`
   non-exhaustive. Provide accessors or extensible variants where error payloads
   may grow.
-- [ ] Review `SyntaxKind`, `ast::Expr`, and `namespace::DirectiveKind` for
-  non-exhaustive matching. Give `ParseOutput` and `ParseDiagnostic` room for
-  metadata such as diagnostic codes. Keep the choice of incremental strategy
-  (`ReparseKind`) internal if callers only need the resulting tree and
-  diagnostics.
+- [x] Make `SyntaxKind`, `ast::Expr`, `namespace::DirectiveKind`, `ParseOutput`,
+  and `ParseDiagnostic` non-exhaustive.
+- [ ] Keep the choice of incremental strategy (`ReparseKind`) internal if
+  callers only need the resulting tree and diagnostics.
 - [x] Add a formatter entry point that takes source text and a byte range so
   embedders can format a selection without managing Rowan or parser versions.
   For parser embedders, document typed traversal and lossless reconstruction as

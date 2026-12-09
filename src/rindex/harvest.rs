@@ -668,7 +668,7 @@ pub fn parse_namespace(namespace: &str, object_names: &[&str]) -> NamespaceInfo 
                     .extend(directive_positional_values(&directive));
             }
             DirectiveKind::UseDynLib => parse_use_dyn_lib(&directive, &mut info),
-            DirectiveKind::Unsupported => {}
+            _ => {}
         }
     }
 

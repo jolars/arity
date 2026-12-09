@@ -117,6 +117,17 @@ mod tests {
     use super::*;
     use arity_formatter::{FormatStyle, format_with_style};
 
+    fn diagnostic_at(message: &str, start: usize, end: usize) -> ParseDiagnostic {
+        let mut diagnostic = parse(")")
+            .diagnostics
+            .pop()
+            .expect("an unmatched closing parenthesis produces a diagnostic");
+        diagnostic.message = message.into();
+        diagnostic.start = start;
+        diagnostic.end = end;
+        diagnostic
+    }
+
     #[test]
     fn defaults_match_the_formatter_and_remain_idempotent() {
         for source in ["", "x=1\n", "f=function(x){if(x>0){x+1}else{0}}\n"] {
@@ -190,16 +201,8 @@ mod tests {
         let diagnostics = to_diagnostics(
             input,
             vec![
-                ParseDiagnostic {
-                    message: "closing".into(),
-                    start: 10,
-                    end: 11,
-                },
-                ParseDiagnostic {
-                    message: "emoji".into(),
-                    start: 2,
-                    end: 6,
-                },
+                diagnostic_at("closing", 10, 11),
+                diagnostic_at("emoji", 2, 6),
             ],
         );
         assert_eq!(
@@ -238,11 +241,7 @@ mod tests {
         for input in ["", "# 😀\n"] {
             let diagnostics = to_diagnostics(
                 input,
-                vec![ParseDiagnostic {
-                    message: "at end".into(),
-                    start: input.len(),
-                    end: input.len(),
-                }],
+                vec![diagnostic_at("at end", input.len(), input.len())],
             );
             let offset = input.encode_utf16().count() as u32;
             assert_eq!(diagnostics.len(), 1);
