@@ -64,13 +64,21 @@ jobs:
 
   msrv:
     if: github.event_name != 'schedule'
-    name: Minimum Rust 1.89
+    name: Minimum Rust ${{ matrix.rust }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rust: "1.89"
+            cargo-args: -p arity-parser -p arity-formatter --all-features
+          - rust: "1.95"
+            cargo-args: --workspace
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Rust 1.89
-        run: rustup toolchain install 1.89.0 --profile minimal
+      - name: Install Rust ${{ matrix.rust }}
+        run: rustup toolchain install ${{ matrix.rust }}.0 --profile minimal
 
       - name: Cache cargo registry
         uses: actions/cache@v6
@@ -79,12 +87,12 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-msrv-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-msrv-${{ matrix.rust }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-msrv-
+            ${{ runner.os }}-cargo-msrv-${{ matrix.rust }}-
 
       - name: Run tests
-        run: cargo +1.89.0 test --workspace --locked --verbose
+        run: cargo +${{ matrix.rust }}.0 test ${{ matrix.cargo-args }} --locked --verbose
 
   wasm:
     if: github.event_name != 'schedule'

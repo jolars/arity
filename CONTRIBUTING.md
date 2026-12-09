@@ -15,7 +15,9 @@ language server, and linter, and it builds on two independently published member
 crates, [`crates/arity-parser`](crates/arity-parser) (lossless CST parser, AST
 wrappers, incremental reparser) and
 [`crates/arity-formatter`](crates/arity-formatter) (the formatting engine). The
-MSRV is declared as `rust-version` in [`Cargo.toml`](Cargo.toml).
+workspace sets a minimum supported Rust version of 1.95 in
+[`Cargo.toml`](Cargo.toml). The parser and formatter set their minimum to 1.89
+in their own manifests. CI tests both minimum versions.
 [`rust-toolchain.toml`](rust-toolchain.toml) selects the `stable` channel, so
 `rustup` picks up a suitable toolchain automatically.
 
