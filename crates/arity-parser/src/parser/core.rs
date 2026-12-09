@@ -8,7 +8,9 @@ use crate::syntax::SyntaxNode;
 
 pub use crate::parser::diagnostics::ParseDiagnostic;
 
+/// The lossless R syntax tree and any recoverable diagnostics.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct ParseOutput {
     pub cst: SyntaxNode,
     pub diagnostics: Vec<ParseDiagnostic>,

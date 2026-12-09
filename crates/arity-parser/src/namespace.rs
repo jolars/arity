@@ -281,6 +281,7 @@ impl Malformed {
 
 /// R's recognized namespace directive names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum DirectiveKind {
     Export,
     ExportPattern,

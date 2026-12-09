@@ -1,9 +1,14 @@
 use crate::parser::lexer::{TokKind, Token};
 
+/// A recoverable parse diagnostic with a range in the original UTF-8 input.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ParseDiagnostic {
+    /// A message for display.
     pub message: String,
+    /// The zero-based byte offset where the range starts.
     pub start: usize,
+    /// The exclusive end of the range, as a zero-based byte offset.
     pub end: usize,
 }
 

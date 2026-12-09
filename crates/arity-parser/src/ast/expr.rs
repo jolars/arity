@@ -22,6 +22,7 @@ use crate::syntax::{RLanguage, SyntaxElement, SyntaxKind, SyntaxNode};
 /// Any R expression: a compound node (`BINARY_EXPR`, `CALL_EXPR`, …) or a leaf
 /// atom token (a name or a literal).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Expr {
     Assignment(AssignmentExpr),
     Binary(BinaryExpr),

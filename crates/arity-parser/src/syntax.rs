@@ -9,6 +9,7 @@ pub use ptr::NodePtr;
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize,
 )]
 #[repr(u16)]
+#[non_exhaustive]
 pub enum SyntaxKind {
     ROOT,
     BINARY_EXPR,
