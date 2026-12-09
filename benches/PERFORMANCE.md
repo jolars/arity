@@ -74,6 +74,31 @@ Criterion benches answer narrower questions:
 `task bench` rewrites the published cross-tool benchmark artifact. It is a
 reporting step, not the inner measurement loop.
 
+## Incremental parser fuzzing
+
+```sh
+task reparse-fuzz
+ARITY_REPARSE_SEED=123 ARITY_REPARSE_CASES=50000 task reparse-fuzz
+ARITY_REPARSE_CORPUS=/path/to/package/R task reparse-fuzz
+ARITY_REPARSE_REPLAY=path/to/case.json task reparse-fuzz
+```
+
+Seed 42 generates 10,000 edit cases by default, using single edits and short
+batches on parser fixtures and several larger R files. A corpus path selects an
+R file or a directory of R files. The experiment tries staged edits first, then
+a contiguous diff, then a full parse. It checks reconstructed source bytes, tree
+structure, and diagnostic messages and spans against a full parse.
+
+The summary counts each route and shows the median and 95th percentile of bytes
+sent to the lexer as a percentage of the edited file size. The byte counts
+include boundary probes, discarded reparses, and a full lex on fallback. The
+experiment saves replay files under `target/reparse-fuzz/` and reports the
+spliced ranges in the text after each edit. Edit offsets in each replay refer to
+the buffer immediately before that edit. The replays cover examples of each
+correctness failure and the highest lexer input per route for edits of at most
+16 bytes in clean files of at least 1 KiB that sent at least half the file to
+the lexer. The experiment exits unsuccessfully on correctness failures.
+
 ## Correctness checks
 
 Read this before handing off or committing a performance change.

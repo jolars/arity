@@ -46,6 +46,11 @@ tasks:
     cmds:
       - cargo test --test corpus -- --ignored --nocapture
 
+  reparse-fuzz:
+    desc: Fuzz incremental parsing against full parses and measure reparse regions
+    cmds:
+      - cargo test --release -p arity-parser --lib fuzz_incremental_reparse -- --ignored --nocapture
+
   roxygen-projector:
     desc: Projector-parity gate -- CST->Rd sections vs pinned .rdtree (writes ROXYGEN_PROJECTOR.md; pure Rust, no R, the CI-safe conformance gate)
     cmds:
