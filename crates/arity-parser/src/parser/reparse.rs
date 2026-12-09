@@ -35,13 +35,19 @@ use std::ops::Range;
 
 use rowan::{GreenNode, GreenToken, TextRange, TextSize};
 
+#[cfg(test)]
+use self::experiment::lex_fragment;
 use crate::parser::bracket_balancer::rebalance_brackets;
 use crate::parser::core::ParseOptions;
 use crate::parser::diagnostics::ParseDiagnostic;
 use crate::parser::expr::parse_expr;
-use crate::parser::lexer::lex_with_md;
+#[cfg(not(test))]
+use crate::parser::lexer::lex_with_md as lex_fragment;
 use crate::parser::tree_builder::{build_tree, syntax_kind_for};
 use crate::syntax::{SyntaxKind, SyntaxNode};
+
+#[cfg(test)]
+mod experiment;
 
 /// A single contiguous text edit: replace `range` (a byte range in the *old*
 /// text) with `insert`.
@@ -414,7 +420,7 @@ fn reparse_token(
     new_text.replace_range((s - t0)..(e - t0), &edit.insert);
 
     // Re-lex in isolation: it must still be exactly one token of the same kind.
-    let relexed = lex_with_md(&new_text, md_default);
+    let relexed = lex_fragment(&new_text, md_default);
     let [only] = relexed.as_slice() else {
         return None;
     };
@@ -429,7 +435,7 @@ fn reparse_token(
     if let Some(next_char) = old_text[t1..].chars().next() {
         let mut probe = new_text.clone();
         probe.push(next_char);
-        let probe_toks = lex_with_md(&probe, md_default);
+        let probe_toks = lex_fragment(&probe, md_default);
         let first = probe_toks.first()?;
         if first.end != new_text.len() || syntax_kind_for(&first.kind) != token.kind() {
             return None;
@@ -455,6 +461,8 @@ fn reparse_token(
 
     let green_token = GreenToken::new(rowan::SyntaxKind::from(token.kind()), &new_text);
     let green = token.replace_with(green_token);
+    #[cfg(test)]
+    experiment::record_splice(ReparseKind::Token, t0..t0 + new_text.len());
     Some(Reparsed {
         green,
         diagnostics,
@@ -519,6 +527,8 @@ fn reparse_block(
     diagnostics.sort_by_key(|d| (d.start, d.end));
 
     let green = block.replace_with(block_green);
+    #[cfg(test)]
+    experiment::record_splice(ReparseKind::Block, bstart..bstart + block_text.len());
     Some(Reparsed {
         green,
         diagnostics,
@@ -609,6 +619,8 @@ fn reparse_toplevel(
     diagnostics.sort_by_key(|d| (d.start, d.end));
 
     let green = stmt.replace_with(stmt_green);
+    #[cfg(test)]
+    experiment::record_splice(ReparseKind::TopLevel, ss..ss + stmt_text.len());
     Some(Reparsed {
         green,
         diagnostics,
@@ -625,7 +637,7 @@ fn parse_stmt_in_isolation(
     expected_kind: SyntaxKind,
     md_default: bool,
 ) -> Option<(GreenNode, Vec<ParseDiagnostic>)> {
-    let tokens = rebalance_brackets(lex_with_md(stmt_text, md_default));
+    let tokens = rebalance_brackets(lex_fragment(stmt_text, md_default));
     let mut diagnostics = Vec::new();
     let expr = parse_expr(&tokens, 0, 0, &mut diagnostics, md_default)?;
     if expr.start != 0 || expr.end != tokens.len() {
@@ -655,7 +667,7 @@ fn toplevel_boundary_stable(stmt_text: &str, forward_ctx: &str, md_default: bool
     combined.push_str(stmt_text);
     combined.push_str(forward_ctx);
 
-    let tokens = rebalance_brackets(lex_with_md(&combined, md_default));
+    let tokens = rebalance_brackets(lex_fragment(&combined, md_default));
     let mut diagnostics = Vec::new();
     let Some(expr) = parse_expr(&tokens, 0, 0, &mut diagnostics, md_default) else {
         return false;
@@ -676,7 +688,7 @@ fn parse_block_in_isolation(
     block_text: &str,
     md_default: bool,
 ) -> Option<(GreenNode, Vec<ParseDiagnostic>)> {
-    let tokens = rebalance_brackets(lex_with_md(block_text, md_default));
+    let tokens = rebalance_brackets(lex_fragment(block_text, md_default));
     let mut diagnostics = Vec::new();
     let expr = parse_expr(&tokens, 0, 0, &mut diagnostics, md_default)?;
     if expr.start != 0 || expr.end != tokens.len() {
