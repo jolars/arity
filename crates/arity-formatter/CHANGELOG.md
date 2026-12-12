@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.0](https://github.com/jolars/arity/compare/arity-formatter-v0.9.1...arity-formatter-v1.0.0) (2026-12-12)
+
+### Breaking changes
+
+- **formatter:** make formatter errors non-exhaustive ([`f22d69a`](https://github.com/jolars/arity/commit/f22d69a4a4e156bf0b21e97f980ba03e6acaf396))
+- **formatter:** make `FormatStyle` fields private ([`0ce67d5`](https://github.com/jolars/arity/commit/0ce67d5a5c288741859d8dadaf4630fee009d386))
+
+### Features
+
+- **formatter:** add `FormatStyle` builders and getters ([`f153df8`](https://github.com/jolars/arity/commit/f153df826909adb81edcb5cdfb8eccc6a2c05903))
+- **formatter:** add source range formatting ([`4064cfc`](https://github.com/jolars/arity/commit/4064cfc7f19f74b403bc918b568d700c35202508))
+
+### Dependencies
+
+- updated crates/arity-parser to v1.0.0
+
 ## [0.9.1](https://github.com/jolars/arity/compare/arity-formatter-v0.9.0...arity-formatter-v0.9.1) (2026-11-25)
 
 ### Bug Fixes

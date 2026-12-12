@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.0.0](https://github.com/jolars/arity/compare/v0.32.0...v1.0.0) (2026-12-12)
+
+### Breaking changes
+
+- **cargo:** raise the workspace Rust minimum to 1.95 ([`3dbba46`](https://github.com/jolars/arity/commit/3dbba463ddfb8d0baaee2d869401a80b5be74ee1)), refs [#216](https://github.com/jolars/arity/issues/216)
+- **lint:** remove `deprecated-suppression` ([`b6c9501`](https://github.com/jolars/arity/commit/b6c950166768d0f4293f58f4a20ed10961f8129c))
+- make the `arity` Cargo package binary-only ([`3ae12f4`](https://github.com/jolars/arity/commit/3ae12f44bed23625edb5b3174dacc51f75d64b0f))
+- release 1.0.0 ([`11417cb`](https://github.com/jolars/arity/commit/11417cbeb4b5eb229e10ec4f9463e67d7deb9440))
+
+### Bug Fixes
+
+- **ci:** repair lint tests and patch `serde_json` ([`f5186e4`](https://github.com/jolars/arity/commit/f5186e49d38e25cd4193c86dbbad31bb1bd69d66))
+- **lsp:** honor CLI config overrides ([`51d85be`](https://github.com/jolars/arity/commit/51d85bed54dc73486be4e30199af02fbfe703254))
+- **cli:** stabilize `lint --output json` ([`85dbc72`](https://github.com/jolars/arity/commit/85dbc72fcff85caf382fc0e3704f672bda594e00))
+- **lsp:** complete exports from attached meta-package members (#197) ([`736796f`](https://github.com/jolars/arity/commit/736796fdc6da38a8505210a5fcbbde5c33a222b6)), refs [#197](https://github.com/jolars/arity/issues/197)
+
+### Performance Improvements
+
+- **lsp:** cache workspace symbol binding replacements ([`6f5fa72`](https://github.com/jolars/arity/commit/6f5fa72d90d862cafe953f3545c31c56234c2e5c))
+- **lsp:** reduce edit-to-definition latency ([`a5b046b`](https://github.com/jolars/arity/commit/a5b046b88cbc73c5a1ffb52a5097db2d2972de85))
+- **lsp:** reduce edit-to-definition latency ([`cf082cc`](https://github.com/jolars/arity/commit/cf082cce9da37de10d8c5705cf6bc36efd3e05bd))
+
+### Dependencies
+
+- updated crates/arity-formatter to v1.0.0
+- updated crates/arity-parser to v1.0.0
+
 ## [0.32.0](https://github.com/jolars/arity/compare/v0.31.0...v0.32.0) (2026-11-25)
 
 ### Highlight: OOP support
