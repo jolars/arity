@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.0](https://github.com/jolars/arity/compare/arity-code-v0.32.0...arity-code-v1.0.0) (2026-12-12)
+
+### Bug Fixes
+
+- **deps:** update dependency vscode-languageclient to v12 (#214) ([`3fb6b47`](https://github.com/jolars/arity/commit/3fb6b47c8497fad72ea718e620ac4b6ab7d17772))
+
+### Dependencies
+
+- updated arity to v1.0.0
+
 ## [0.32.0](https://github.com/jolars/arity/compare/arity-code-v0.31.0...arity-code-v0.32.0) (2026-11-25)
 
 ### Dependencies

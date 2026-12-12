@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/jolars/arity/compare/arity-parser-v0.9.0...arity-parser-v1.0.0) (2026-12-12)
+
+### Breaking changes
+
+- **parser:** make public parse types non-exhaustive ([`540539d`](https://github.com/jolars/arity/commit/540539df3abbfef3c617b89b074e59475963e624))
+- **parser:** retire `arity-ignore` directives ([`f3e6fb0`](https://github.com/jolars/arity/commit/f3e6fb015391b664ec8bc0953c859eb77f17cba1))
+
+### Performance Improvements
+
+- **parser:** avoid repeated function parameter scans ([`dcced0d`](https://github.com/jolars/arity/commit/dcced0d7804863f8eee48706af5ee61fbb951cd3))
+
 ## [0.9.0](https://github.com/jolars/arity/compare/arity-parser-v0.8.0...arity-parser-v0.9.0) (2026-11-25)
 
 ### Features
