@@ -225,6 +225,7 @@ ggridges
 ggsci
 ggsignif
 ggstats
+ggtangle
 ggtext
 ggthemes
 gh
