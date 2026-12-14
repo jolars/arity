@@ -222,6 +222,25 @@ pub struct DiscoveredFiles {
     /// Package `DESCRIPTION`s — see [`collect_source_files`] for which ones a walk
     /// picks up.
     pub description: Vec<PathBuf>,
+    /// README.md files at the root of R packages, for lint only.
+    pub readme: Vec<PathBuf>,
+}
+
+impl DiscoveredFiles {
+    pub fn paths(&self) -> impl Iterator<Item = &PathBuf> {
+        self.r.iter().chain(&self.description).chain(&self.readme)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.paths().next().is_none()
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SourceFiles {
+    R,
+    Format,
+    Lint,
 }
 
 /// Discover the `.R` files under `paths`. The R-only view, for the callers that
@@ -231,11 +250,10 @@ pub fn collect_r_files(
     paths: &[PathBuf],
     exclude: &ExcludeFilter,
 ) -> Result<Vec<PathBuf>, FileDiscoveryError> {
-    collect(paths, exclude, false).map(|files| files.r)
+    collect(paths, exclude, SourceFiles::R).map(|files| files.r)
 }
 
-/// Discover both grammars' inputs under `paths` — what `arity lint` and
-/// `arity format` each process.
+/// Discover R and DESCRIPTION inputs under `paths`.
 ///
 /// A **walk** picks up a `DESCRIPTION` only when its directory is a package root
 /// ([`is_package_root`]) that is not itself inside another package. The first
@@ -256,16 +274,23 @@ pub fn collect_source_files(
     paths: &[PathBuf],
     exclude: &ExcludeFilter,
 ) -> Result<DiscoveredFiles, FileDiscoveryError> {
-    collect(paths, exclude, true)
+    collect(paths, exclude, SourceFiles::Format)
+}
+
+pub(crate) fn collect_lint_files(
+    paths: &[PathBuf],
+    exclude: &ExcludeFilter,
+) -> Result<DiscoveredFiles, FileDiscoveryError> {
+    collect(paths, exclude, SourceFiles::Lint)
 }
 
 fn collect(
     paths: &[PathBuf],
     exclude: &ExcludeFilter,
-    descriptions: bool,
+    sources: SourceFiles,
 ) -> Result<DiscoveredFiles, FileDiscoveryError> {
     let exclude = exclude.clone();
-    collect_filtered(paths, descriptions, move |root| {
+    collect_filtered(paths, sources, move |root| {
         let filter = exclude.clone();
         let canonical_root = if filter.matcher.is_some()
             && !filter.roots.iter().any(|known| root.starts_with(known))
@@ -297,10 +322,11 @@ type EntryFilter = Box<dyn Fn(&Path, bool, bool) -> Result<bool, String> + Send 
 /// before descent, so rejected subtrees (including their configs) are not read.
 pub fn collect_source_files_filtered(
     paths: &[PathBuf],
+    sources: SourceFiles,
     filter: impl Fn(&Path, bool, bool) -> Result<bool, String> + Send + Sync + 'static,
 ) -> Result<DiscoveredFiles, FileDiscoveryError> {
     let filter = std::sync::Arc::new(filter);
-    collect_filtered(paths, true, move |root| {
+    collect_filtered(paths, sources, move |root| {
         let filter = filter.clone();
         let root = root.to_path_buf();
         Box::new(move |path, is_dir, explicit| {
@@ -314,11 +340,12 @@ pub fn collect_source_files_filtered(
 
 fn collect_filtered(
     paths: &[PathBuf],
-    descriptions: bool,
+    sources: SourceFiles,
     make_filter: impl Fn(&Path) -> EntryFilter,
 ) -> Result<DiscoveredFiles, FileDiscoveryError> {
     let mut files = Vec::new();
     let mut found_descriptions = Vec::new();
+    let mut readmes = Vec::new();
 
     for path in paths {
         let filter = make_filter(path);
@@ -336,8 +363,12 @@ fn collect_filtered(
                 files.push(path.clone());
                 continue;
             }
-            if descriptions && is_description_file(path) {
+            if sources != SourceFiles::R && is_description_file(path) {
                 found_descriptions.push(path.clone());
+                continue;
+            }
+            if sources == SourceFiles::Lint && is_package_readme(path) {
+                readmes.push(path.clone());
                 continue;
             }
             return Err(FileDiscoveryError::UnsupportedFilePath { path: path.clone() });
@@ -369,11 +400,16 @@ fn collect_filtered(
                         }
                         if is_r_file(entry_path) {
                             files.push(entry_path.to_path_buf());
-                        } else if descriptions
+                        } else if sources != SourceFiles::R
                             && is_description_file(entry_path)
                             && entry_path.parent().is_some_and(is_own_package_root)
                         {
                             found_descriptions.push(entry_path.to_path_buf());
+                        } else if sources == SourceFiles::Lint
+                            && is_readme_file(entry_path)
+                            && entry_path.parent().is_some_and(is_own_package_root)
+                        {
+                            readmes.push(entry_path.to_path_buf());
                         }
                     }
                     Err(err) => {
@@ -400,9 +436,12 @@ fn collect_filtered(
     files.dedup();
     found_descriptions.sort();
     found_descriptions.dedup();
+    readmes.sort();
+    readmes.dedup();
     Ok(DiscoveredFiles {
         r: files,
         description: found_descriptions,
+        readme: readmes,
     })
 }
 
@@ -424,6 +463,14 @@ pub const DESCRIPTION_FILE_NAME: &str = "DESCRIPTION";
 pub fn is_description_file(path: &Path) -> bool {
     path.file_name()
         .is_some_and(|name| name == DESCRIPTION_FILE_NAME)
+}
+
+fn is_readme_file(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == "README.md")
+}
+
+pub(crate) fn is_package_readme(path: &Path) -> bool {
+    is_readme_file(path) && path.parent().is_some_and(is_package_root)
 }
 
 /// Whether a path names Rd source, matching the editor's case-insensitive kind.

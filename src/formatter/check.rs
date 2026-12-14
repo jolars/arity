@@ -235,6 +235,7 @@ pub fn check_paths_with_style_cached(
         DiscoveredFiles {
             r: collect_r_files(paths, exclude).map_err(CheckError::from)?,
             description: Vec::new(),
+            readme: Vec::new(),
         }
     };
     let files = merge(discovered);

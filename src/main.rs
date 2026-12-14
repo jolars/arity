@@ -658,6 +658,7 @@ fn discover_configured(
     source: &ConfigOptions,
     excludes: &ExcludeOptions,
     anchor: &Path,
+    sources: crate::file_discovery::SourceFiles,
 ) -> Result<ConfiguredFiles, crate::file_discovery::FileDiscoveryError> {
     let resolver = Arc::new(Mutex::new(DirectoryConfigs::new(
         anchor.to_path_buf(),
@@ -670,6 +671,7 @@ fn discover_configured(
     let cwd = anchor.to_path_buf();
     let files = crate::file_discovery::collect_source_files_filtered(
         paths,
+        sources,
         move |path, is_dir, explicit| {
             let absolute = if path.is_absolute() {
                 path.to_path_buf()
@@ -684,7 +686,7 @@ fn discover_configured(
     )?;
     let mut configs = HashMap::new();
     let mut directories = resolver.lock().unwrap();
-    for path in files.r.iter().chain(&files.description) {
+    for path in files.paths() {
         let directory = path.parent().unwrap_or(anchor);
         let resolved = directories.resolve(directory).map_err(|message| {
             crate::file_discovery::FileDiscoveryError::WalkError {
@@ -725,7 +727,13 @@ fn run_format_files(
         mut discovered,
         configs,
         ..
-    } = match discover_configured(paths, source, excludes, anchor) {
+    } = match discover_configured(
+        paths,
+        source,
+        excludes,
+        anchor,
+        crate::file_discovery::SourceFiles::Format,
+    ) {
         Ok(files) => files,
         Err(crate::file_discovery::FileDiscoveryError::UnsupportedFilePath { path })
             if !modes.check =>
@@ -1169,14 +1177,20 @@ fn run_lint(
         discovered,
         configs,
         resolver,
-    } = match discover_configured(paths, config_source, &excludes, &anchor) {
+    } = match discover_configured(
+        paths,
+        config_source,
+        &excludes,
+        &anchor,
+        crate::file_discovery::SourceFiles::Lint,
+    ) {
         Ok(files) => files,
         Err(err) => {
             eprintln!("error: {}", crate::linter::LintError::from(err));
             return ExitCode::from(2);
         }
     };
-    if discovered.r.is_empty() && discovered.description.is_empty() && !excludes.force {
+    if discovered.is_empty() && !excludes.force {
         eprintln!("error: {}", crate::linter::LintError::NoFiles);
         return ExitCode::from(2);
     }
@@ -1494,15 +1508,22 @@ fn run_lint_stdin(
     };
     let path = stdin_filename.unwrap_or_else(|| PathBuf::from("-"));
 
-    let content = if fix_opts.fix {
-        let (fixed, _) = fix_source(&path, &input, config, fix_opts.unsafe_fixes);
-        print!("{fixed}");
-        fixed
+    let is_readme = crate::file_discovery::is_package_readme(&path);
+    let content = if fix_opts.fix && !is_readme {
+        fix_source(&path, &input, config, fix_opts.unsafe_fixes).0
     } else {
         input
     };
+    if fix_opts.fix {
+        print!("{content}");
+    }
 
-    let findings = match check_document(&path, &content, config) {
+    let findings = if is_readme {
+        crate::linter::check::check_readme_document(&path, &content, config)
+    } else {
+        check_document(&path, &content, config)
+    };
+    let findings = match findings {
         Ok(findings) => findings,
         Err(err) => {
             eprintln!("error: {err}");

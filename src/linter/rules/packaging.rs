@@ -1,10 +1,7 @@
 //! Packaging rules: the package's declared metadata, and whether it matches
 //! its code.
 //!
-//! The one category holding rules over both grammars. That is deliberate: a
-//! dependency the code uses and `DESCRIPTION` does not declare, and one
-//! `DESCRIPTION` declares and no code reaches, are the same defect seen from
-//! two sides, and a reader looking for either should find both in one place.
+//! This category spans R, DESCRIPTION, and package README files.
 
 mod authors;
 mod description_authors_at_r;
@@ -26,6 +23,7 @@ mod description_title_format;
 mod description_unknown_field;
 mod description_version_constraint;
 mod maintainer;
+mod readme_link_outside_package;
 mod routine_registration;
 mod scalar_field;
 mod undeclared_dependency;
@@ -49,6 +47,7 @@ pub use description_title_case::DescriptionTitleCase;
 pub use description_title_format::DescriptionTitleFormat;
 pub use description_unknown_field::DescriptionUnknownField;
 pub use description_version_constraint::DescriptionVersionConstraint;
+pub use readme_link_outside_package::ReadmeLinkOutsidePackage;
 pub use routine_registration::RoutineRegistration;
 pub use undeclared_dependency::UndeclaredDependency;
 pub use unused_dependency::UnusedDependency;

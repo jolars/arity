@@ -499,3 +499,137 @@ fn fix_still_deletes_a_genuinely_unused_binding() {
     );
     assert!(after.contains("kept <- function"), "{after:?}");
 }
+
+#[test]
+fn readme_link_outside_package_reports_links_in_monorepo() {
+    let dir = tempdir().unwrap();
+    let pkg = dir.path().join("packages/r");
+    let cli = dir.path().join("packages/cli");
+    std::fs::create_dir_all(pkg.join("R")).unwrap();
+    std::fs::create_dir_all(&cli).unwrap();
+    std::fs::write(pkg.join("DESCRIPTION"), TEST_DESCRIPTION).unwrap();
+    std::fs::write(cli.join("README.md"), "# CLI").unwrap();
+    std::fs::write(dir.path().join("README.md"), "[Outside](../repo)").unwrap();
+    let readme = pkg.join("README.md");
+    let source = r#"[CLI](../cli/README.md)
+[Guide][guide]
+[Escaped dots](%2e%2E/other)
+![Image](assets/../../logo.png)
+
+[Local](docs/../NEWS.md)
+[External](https://example.com/../file)
+[Website](//example.com/docs)
+[Root-relative](/site/docs)
+[Section](#section)
+[Query](?file=../cli/README.md)
+`[Code](../example)`
+
+```md
+[Example](../example)
+```
+
+[guide]: <../guide.md#start>
+"#;
+    std::fs::write(&readme, source).unwrap();
+
+    let assert_findings = |output: std::process::Output| {
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let findings: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+        let links: Vec<_> = findings
+            .iter()
+            .map(|finding| {
+                assert_eq!(finding["rule"], "readme-link-outside-package");
+                assert_eq!(finding["path"], readme.to_str().unwrap());
+                assert_eq!(finding["severity"], "Warning");
+                assert!(finding["fix"].is_null());
+                let start = finding["range"]["start"].as_u64().unwrap() as usize;
+                let end = finding["range"]["end"].as_u64().unwrap() as usize;
+                &source[start..end]
+            })
+            .collect();
+        assert_eq!(
+            links,
+            [
+                "[CLI](../cli/README.md)",
+                "[Guide][guide]",
+                "[Escaped dots](%2e%2E/other)",
+                "![Image](assets/../../logo.png)",
+            ]
+        );
+    };
+    for target in [dir.path(), readme.as_path()] {
+        assert_findings(run_lint([
+            "--no-config",
+            "--select",
+            "readme-link-outside-package",
+            "--output",
+            "json",
+            target.to_str().unwrap(),
+        ]));
+    }
+    assert_findings(run_lint_stdin(
+        &[
+            "--no-config",
+            "--output",
+            "json",
+            "--stdin-filename",
+            readme.to_str().unwrap(),
+            "-",
+        ],
+        source,
+    ));
+    assert_findings(run_lint([
+        "--no-config",
+        "--fix",
+        "--unsafe-fixes",
+        "--output",
+        "json",
+        readme.to_str().unwrap(),
+    ]));
+    assert_eq!(std::fs::read_to_string(&readme).unwrap(), source);
+
+    let output = run_lint([
+        "--no-config",
+        "--ignore",
+        "readme-link-outside-package",
+        readme.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{output:?}");
+}
+
+#[test]
+fn readme_link_outside_package_honors_discovery_and_config() {
+    let dir = tempdir().unwrap();
+    let pkg = dir.path();
+    let fixture = pkg.join("tests/fixture");
+    for root in [pkg, fixture.as_path()] {
+        std::fs::create_dir_all(root.join("R")).unwrap();
+        std::fs::write(root.join("DESCRIPTION"), TEST_DESCRIPTION).unwrap();
+    }
+    let source = "[Outside](../other.md)";
+    std::fs::write(fixture.join("README.md"), source).unwrap();
+    let pkg = pkg.to_str().unwrap();
+    let args = ["--select", "readme-link-outside-package", pkg];
+    let output = run_lint(args);
+    assert!(output.status.success(), "{output:?}");
+
+    let readme = dir.path().join("README.md");
+    std::fs::write(&readme, source).unwrap();
+    std::fs::write(
+        dir.path().join("arity.toml"),
+        "[lint.per-file-ignores]\n'README.md' = ['readme-link-outside-package']\n",
+    )
+    .unwrap();
+    let output = run_lint(args);
+    assert!(output.status.success(), "{output:?}");
+
+    let output = run_lint([
+        "--no-config",
+        "--exclude",
+        "README.md",
+        "--select",
+        "readme-link-outside-package",
+        pkg,
+    ]);
+    assert!(output.status.success(), "{output:?}");
+}

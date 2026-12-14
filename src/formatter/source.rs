@@ -216,6 +216,7 @@ mod tests {
         let merged = merge(DiscoveredFiles {
             r: vec![PathBuf::from("pkg/R/z.R"), PathBuf::from("pkg/R/a.R")],
             description: vec![PathBuf::from("pkg/DESCRIPTION")],
+            readme: Vec::new(),
         });
         assert_eq!(
             merged,

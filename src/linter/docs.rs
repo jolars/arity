@@ -55,6 +55,7 @@ fn example_path(rule: &AnyRule) -> PathBuf {
     match rule {
         AnyRule::R(_) => PathBuf::from("example.R"),
         AnyRule::Dcf(_) => PathBuf::from("DESCRIPTION"),
+        AnyRule::Readme(_) => PathBuf::from("README.md"),
     }
 }
 
@@ -65,6 +66,7 @@ fn example_language(rule: &AnyRule) -> &'static str {
     match rule {
         AnyRule::R(_) => "r",
         AnyRule::Dcf(_) => "text",
+        AnyRule::Readme(_) => "markdown",
     }
 }
 
@@ -100,6 +102,7 @@ pub fn lint_example(rule: &AnyRule, example: &Example) -> Vec<Diagnostic> {
     match rule {
         AnyRule::R(_) => check_document(&path, example.source, &config),
         AnyRule::Dcf(_) => check_description_document(&path, example.source, &config),
+        AnyRule::Readme(_) => crate::linter::check::check_readme_document(&path, example.source, &config),
     }
     .unwrap_or_default()
 }
@@ -108,8 +111,8 @@ pub fn lint_example(rule: &AnyRule, example: &Example) -> Vec<Diagnostic> {
 /// `doc_package` path, for rules whose subject is a package-level fact and are
 /// therefore silent on the single-file path.
 ///
-/// The example is written where R would keep it (`R/example.R`, or the
-/// `DESCRIPTION` itself), the whole root is linted through the cross-file
+/// The example is written where R would keep it (`R/example.R`, `DESCRIPTION`,
+/// or `README.md`), the whole root is linted through the cross-file
 /// driver, and the surviving findings are relabelled with the synthetic path so
 /// the rendered snippet still matches the source the reader is shown.
 fn lint_example_in_package(
@@ -124,7 +127,7 @@ fn lint_example_in_package(
     let root = dir.path();
     let example_at = match rule {
         AnyRule::R(_) => root.join("R").join("example.R"),
-        AnyRule::Dcf(_) => root.join("DESCRIPTION"),
+        AnyRule::Dcf(_) | AnyRule::Readme(_) => root.join(path),
     };
     let files = rule
         .doc_package()

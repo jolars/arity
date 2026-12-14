@@ -2864,6 +2864,28 @@ warning: unused-dependency
   = help: Remove `tibble` from `Imports:`, or move it to `Suggests:` if only tests, vignettes, or examples need it.
 ```
 
+### `readme-link-outside-package`
+
+Flag relative Markdown links and images in a package's `README.md` that traverse outside the package root. A link to a sibling project can work in a monorepo checkout and break in the built R package. Use a URL or link to a file shipped inside the package.
+
+This rule covers inline and reference links. It offers no autofix because the intended replacement depends on where the target is published.
+
+This rule is **enabled by default**.
+
+The CLI README sits outside the R package.
+
+```markdown
+[Command-line guide](../cli/README.md)
+```
+
+```text
+warning: readme-link-outside-package
+ --> README.md:1:1
+  |
+1 | [Command-line guide](../cli/README.md)
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Relative destination "../cli/README.md" points outside the R package.
+```
+
 ## Meta
 
 ### `misnamed-suppression`

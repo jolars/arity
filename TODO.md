@@ -412,6 +412,9 @@ custom tag systems.
 
 ### Package-aware rules
 
+- [x] `readme-link-outside-package` (packaging; syn; no fix). Flag Markdown links
+  and images whose relative paths leave the root of an R package.
+
 The package-specific rules below are gated on the package being attached
 (`model.loaded_packages()`).
 

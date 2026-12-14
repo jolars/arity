@@ -13,7 +13,7 @@ use rowan::{TextRange, TextSize};
 
 use crate::config::{ConfigOptions, LintConfig};
 use crate::file_discovery::{
-    ExcludeFilter, FileDiscoveryError, collect_r_files, collect_source_files,
+    ExcludeFilter, FileDiscoveryError, collect_lint_files, collect_r_files,
 };
 use crate::incremental::{
     Analysis, IncrementalDatabase, IncrementalDb, ParseDiagnosticData, SourceFile, control_flow,
@@ -34,7 +34,7 @@ use crate::semantic::SymbolProvider;
 
 use super::diagnostic::{Diagnostic, Severity, ViolationData};
 use super::rules::{
-    FileContext, ResolvedRules, default_symbol_provider, run_dcf_rules, run_rules_with_cancellation,
+    FileContext, ResolvedRules, default_symbol_provider, run_dcf_rules, run_readme_rules, run_rules_with_cancellation,
 };
 
 /// Synthetic rule id carried by findings that originate from the parser's error
@@ -128,7 +128,7 @@ impl fmt::Display for LintError {
             Self::NoFiles => write!(f, "no lintable files found under the provided input paths"),
             Self::UnsupportedFilePath { path } => write!(
                 f,
-                "input file {} is not lintable; lint supports .R files and DESCRIPTION",
+                "input file {} is not lintable; lint supports .R files, DESCRIPTION, and package README.md files",
                 path.display()
             ),
             Self::WalkError { path, message } => {
@@ -188,8 +188,8 @@ pub fn check_paths_with_index(
     if let Some(rule) = unknown.into_iter().next() {
         return Err(LintError::UnknownRule { rule });
     }
-    let discovered = collect_source_files(paths, exclude).map_err(LintError::from)?;
-    if discovered.r.is_empty() && discovered.description.is_empty() && !exclude.force() {
+    let discovered = collect_lint_files(paths, exclude).map_err(LintError::from)?;
+    if discovered.is_empty() && !exclude.force() {
         return Err(LintError::NoFiles);
     }
     let indexed = Arc::new(indexed);
@@ -236,7 +236,7 @@ fn check_files_in<'a>(
 ) -> Result<LintResult, LintError> {
     let mut rule_cache = HashMap::new();
     let mut rules = HashMap::new();
-    for path in discovered.r.iter().chain(&discovered.description) {
+    for path in discovered.paths() {
         let config = config_for(path);
         let key = std::ptr::from_ref(config) as usize;
         let resolved = match rule_cache.entry(key) {
@@ -472,7 +472,31 @@ fn check_files_in<'a>(
         })
         .collect();
     reports.extend(description_reports);
-    // `collect_source_files` sorts each list, so this only interleaves the two.
+    let mut readme_count = 0;
+    for path in discovered.readme {
+        let content = match fs::read_to_string(&path) {
+            Ok(content) => content,
+            Err(err) if err.kind() == io::ErrorKind::InvalidData => {
+                skipped.push(path);
+                continue;
+            }
+            Err(err) => {
+                return Err(LintError::ReadError {
+                    path,
+                    source: err.to_string(),
+                });
+            }
+        };
+        let diagnostics = run_readme_rules(&rules[&path], &path, &content);
+        let status = if diagnostics.is_empty() {
+            LintStatus::Clean
+        } else {
+            LintStatus::Findings { count: diagnostics.len() }
+        };
+        let source = (!diagnostics.is_empty()).then(|| Arc::<str>::from(content));
+        reports.push(LintFileReport { path, status, diagnostics, source });
+        readme_count += 1;
+    }
     reports.sort_by(|a, b| a.path.cmp(&b.path));
 
     let total_findings = reports
@@ -483,7 +507,7 @@ fn check_files_in<'a>(
         })
         .sum();
 
-    let checked_files = tracked.len() + description_count;
+    let checked_files = tracked.len() + description_count + readme_count;
     Ok(LintResult {
         checked_files,
         total_findings,
@@ -982,6 +1006,19 @@ pub fn check_description_document(
     Ok(lint_description_source(path, content, &rules, None, None).1)
 }
 
+/// Lint the contents of a package README with the resolved configuration.
+pub(crate) fn check_readme_document(
+    path: &Path,
+    content: &str,
+    config: &LintConfig,
+) -> Result<Vec<Diagnostic>, LintError> {
+    let (rules, unknown) = ResolvedRules::resolve(config);
+    if let Some(rule) = unknown.into_iter().next() {
+        return Err(LintError::UnknownRule { rule });
+    }
+    Ok(run_readme_rules(&rules, path, content))
+}
+
 /// Like [`check_document`] but with a caller-supplied symbol provider.
 pub fn check_document_with_provider(
     path: &Path,
@@ -1029,6 +1066,7 @@ mod tests {
         let discovered = DiscoveredFiles {
             r: vec![class, consumer],
             description: Vec::new(),
+            readme: Vec::new(),
         };
         let config = LintConfig::default();
         let index = Arc::new(IndexedProvider::empty());

@@ -1,8 +1,8 @@
 # Linting
 
-Arity reports problems in R source and package metadata. It checks code without
-running R. [Install Arity](../installation.md), then run the linter from your
-project directory.
+Arity reports problems in R source, package metadata, and package README links.
+It checks code without running R. [Install Arity](../installation.md), then run
+the linter from your project directory.
 
 ## Check files
 
@@ -13,9 +13,9 @@ arity lint R/example.R
 arity lint .
 ```
 
-Directory walks include R files and package-root `DESCRIPTION` files, honoring
-`.gitignore` and configured exclusions. Explicitly named files are processed
-even if excluded unless you add `--force-exclude`. See
+Directory walks include R files and `DESCRIPTION` and `README.md` files at
+package roots. Walks honor `.gitignore` and configured exclusions. Explicitly
+named files are processed even if excluded unless you add `--force-exclude`. See
 [Configuration](configuration.md#exclude-files).
 
 The linter reports findings with source locations and rule IDs. It exits with
