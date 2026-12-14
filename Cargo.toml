@@ -101,6 +101,7 @@ toml.workspace = true
 ureq.workspace = true
 
 [dev-dependencies]
+air_r_parser = { git = "https://github.com/posit-dev/air", rev = "7c001ea503a4c8f8bff77247405d36b3bd8bd2bd" }
 arity = { package = "arity-test-support", path = "tools/arity-test-support" }
 criterion = { version = "0.8.2", default-features = false, features = [
   "cargo_bench_support",
