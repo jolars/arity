@@ -34,7 +34,7 @@ fn air_parser_accepts_arity_parseable_fixtures() {
 
 fn fixture_inputs() -> Vec<(String, String)> {
     let root = Path::new("crates/arity-parser/tests/fixtures/parser");
-    let entries = fs::read_dir(&root).unwrap_or_else(|err| {
+    let entries = fs::read_dir(root).unwrap_or_else(|err| {
         panic!(
             "failed to read parser fixtures at {}: {err}",
             root.display()
