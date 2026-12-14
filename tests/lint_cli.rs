@@ -539,7 +539,7 @@ fn readme_link_outside_package_reports_links_in_monorepo() {
             .iter()
             .map(|finding| {
                 assert_eq!(finding["rule"], "readme-link-outside-package");
-                assert_eq!(finding["path"], readme.to_str().unwrap());
+                assert_eq!(Path::new(finding["path"].as_str().unwrap()), readme);
                 assert_eq!(finding["severity"], "Warning");
                 assert!(finding["fix"].is_null());
                 let start = finding["range"]["start"].as_u64().unwrap() as usize;
