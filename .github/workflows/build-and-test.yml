@@ -72,7 +72,7 @@ jobs:
         include:
           - rust: "1.89"
             cargo-args: -p arity-parser -p arity-formatter --all-features
-          - rust: "1.95"
+          - rust: "1.100"
             cargo-args: --workspace
     steps:
       - uses: actions/checkout@v7
