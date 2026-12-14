@@ -454,7 +454,7 @@ struct FormatSetup {
     descriptions: bool,
 }
 
-/// Resolve the stdin formatter style and grammar scope from the cwd config. Prints and returns
+/// Resolve the stdin formatter style and grammar scope from the discovered config. Prints and returns
 /// an exit code on error.
 fn resolve_format_setup(
     source: &ConfigOptions,
@@ -848,6 +848,7 @@ fn run_format(
             out,
         );
     }
+    let anchor = stdin_anchor(&anchor, stdin_filename.as_deref());
     let setup = match resolve_format_setup(config_source, &overrides, &anchor) {
         Ok(setup) => setup,
         Err(code) => return code,
@@ -901,9 +902,7 @@ fn run_format(
         return format_description_stdin(&input, style, modes.verify);
     }
 
-    // Stdin carries no path; resolve the package-wide roxygen markdown
-    // default from the working directory, the same anchor config
-    // discovery uses.
+    // Use the same anchor for config discovery and package roxygen settings.
     let options = ParseOptions::default().with_roxygen_markdown_default(
         crate::project::description::roxygen_markdown_default_for_dir(&anchor),
     );
@@ -1146,6 +1145,7 @@ fn run_lint(
     };
     let paths = match inputs_or_exit(&paths, "lint", LINT_MISSING_INPUT) {
         Inputs::Stdin => {
+            let anchor = stdin_anchor(&anchor, stdin_filename.as_deref());
             let (mut config, _) = match config_source.resolve(&anchor) {
                 Ok(config) => config,
                 Err(err) => {
@@ -1533,6 +1533,12 @@ fn cwd_anchor() -> Result<PathBuf, ExitCode> {
         eprintln!("error: failed to determine current directory: {err}");
         ExitCode::from(2)
     })
+}
+
+fn stdin_anchor(cwd: &Path, filename: Option<&Path>) -> PathBuf {
+    filename
+        .and_then(Path::parent)
+        .map_or_else(|| cwd.to_path_buf(), |directory| cwd.join(directory))
 }
 
 fn read_input(path: Option<&Path>) -> io::Result<String> {

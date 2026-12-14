@@ -29,8 +29,9 @@ catch typos. Commit the file so other contributors use the same settings.
 
 For ordinary file inputs, Arity starts in each file's directory and looks upward
 for the nearest `arity.toml`. It checks the Git repository root too, then stops.
-When you pipe content into Arity, the search starts in the current working
-directory, even if you pass `--stdin-filename`.
+For piped content, `--stdin-filename` starts the search in that file's
+directory, including for files that have yet to be saved. Without a filename,
+the search starts in the working directory.
 
 For example, with a config at the project root and another in `examples/`,
 `R/model.R` uses the root config while `examples/demo.R` uses

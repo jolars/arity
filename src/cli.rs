@@ -83,8 +83,8 @@ pub enum Commands {
         #[arg(value_name = "PATH")]
         paths: Vec<PathBuf>,
 
-        /// Filename the stdin buffer stands for; decides which grammar it is
-        /// formatted as. Without it, stdin is formatted as R
+        /// Filename for stdin. Selects the grammar and starts config discovery
+        /// in the file's directory. Without it, stdin is formatted as R
         #[arg(long, value_name = "PATH")]
         stdin_filename: Option<PathBuf>,
 
@@ -134,7 +134,8 @@ pub enum Commands {
         #[arg(value_name = "PATH")]
         paths: Vec<PathBuf>,
 
-        /// Filename to report for stdin input (for diagnostics)
+        /// Filename to report for stdin diagnostics. Config discovery starts
+        /// in this file's directory
         #[arg(long, value_name = "PATH")]
         stdin_filename: Option<PathBuf>,
 

@@ -224,9 +224,8 @@ so parts of its shape are API rather than implementation detail:
   exits non-zero to mean "do not use this output". `lint` differs by design:
   exit 1 means findings remain, `--fix` still writes the fixed source, and JSON
   findings go to stdout while human ones go to stderr.
-- A buffer has no path to walk up from, so `cwd_anchor()` in
-  [`src/main.rs`](src/main.rs) anchors config discovery, and a caller selects
-  the applicable project config through its cwd.
+- For `format` and `lint`, `--stdin-filename` anchors config discovery at the
+  file's directory. A buffer without a filename uses the working directory.
 - A pathless buffer is R unless `--stdin-filename` says otherwise. `DESCRIPTION`
   is already carved out of that default, so it is load-bearing.
 

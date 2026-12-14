@@ -1450,7 +1450,7 @@ fn cli_nested_env_fallback_extend_and_repository_boundary() {
 }
 
 #[test]
-fn cli_nested_stdin_filename_keeps_cwd_discovery() {
+fn cli_named_stdin_discovers_nearest_config() {
     let dir = tempdir().unwrap();
     fs::create_dir(dir.path().join("R")).unwrap();
     fs::write(
@@ -1460,25 +1460,48 @@ fn cli_nested_stdin_filename_keeps_cwd_discovery() {
     .unwrap();
     fs::write(
         dir.path().join("R/arity.toml"),
-        "[format]\nindent-width = 4\n[lint]\nignore = [\"seq\"]\n",
+        "[format]\nindent-width = 4\n[lint]\nselect = []\n",
     )
     .unwrap();
-    let output = run_cli_in(
-        dir.path(),
-        ["format", "--stdin-filename", "R/f.R", "-"],
-        NESTED_INPUT,
-    );
-    assert!(output.status.success());
-    assert_eq!(
-        String::from_utf8(output.stdout).unwrap(),
-        "if (TRUE) {\n   x <- 1\n}\n"
-    );
-    let output = run_cli_in(
-        dir.path(),
-        ["lint", "--stdin-filename", "R/f.R", "-"],
-        "1:length(x)\n",
-    );
-    assert_eq!(output.status.code(), Some(1));
+    for filename in ["R/f.R", "R/unsaved/f.R"] {
+        let output = run_cli_in(
+            dir.path(),
+            ["format", "--stdin-filename", filename, "-"],
+            NESTED_INPUT,
+        );
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(String::from_utf8(output.stdout).unwrap(), NESTED_FOUR);
+
+        let output = run_cli_in(
+            dir.path(),
+            ["lint", "--stdin-filename", filename, "-"],
+            "1:length(x)\n",
+        );
+        assert!(output.status.success(), "{output:?}");
+    }
+    for output in [
+        run_cli_in(dir.path(), ["format", "-"], NESTED_INPUT),
+        run_cli_in(
+            dir.path(),
+            [
+                "format",
+                "--config",
+                "arity.toml",
+                "--stdin-filename",
+                "R/f.R",
+                "-",
+            ],
+            NESTED_INPUT,
+        ),
+    ] {
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(
+            String::from_utf8(output.stdout).unwrap(),
+            "if (TRUE) {\n   x <- 1\n}\n"
+        );
+    }
+    let output = run_cli_in(dir.path(), ["lint", "-"], "1:length(x)\n");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
 }
 
 const PER_FILE_IGNORE_CONFIG: &str = r##"
@@ -1542,12 +1565,19 @@ fn cli_per_file_ignores_union_for_walks_and_explicit_paths() {
 }
 
 #[test]
-fn cli_per_file_ignores_use_stdin_filename_with_cwd_discovery() {
+fn cli_per_file_ignores_use_the_named_stdin_config_directory() {
     let dir = tempdir().unwrap();
     fs::create_dir_all(dir.path().join("sess/inst/tinytest")).unwrap();
-    fs::write(dir.path().join("arity.toml"), PER_FILE_IGNORE_CONFIG).unwrap();
-    // The filename governs matching, but must not change config discovery.
-    fs::write(dir.path().join("sess/arity.toml"), "[lint]\nselect = []\n").unwrap();
+    fs::write(
+        dir.path().join("arity.toml"),
+        "[lint]\nselect = ['undefined-symbol', 'equals-na']\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("sess/arity.toml"),
+        PER_FILE_IGNORE_CONFIG.replace("sess/inst/tinytest", "inst/tinytest"),
+    )
+    .unwrap();
     let absolute = dir.path().join("sess/inst/tinytest/new.R");
     for filename in ["sess/inst/tinytest/new.R", absolute.to_str().unwrap()] {
         let output = run_cli_in(

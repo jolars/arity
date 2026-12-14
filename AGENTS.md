@@ -82,9 +82,10 @@ Scope: `src/cli.rs`, `src/main.rs`, and CLI integration tests such as
   CLI integration tests.
 - The stdin contract is stable. `-` as the only path makes `format`, `lint`, and
   `parse` read one buffer from stdin; `format -` writes only the formatted
-  buffer to stdout, the working directory anchors config discovery, and a
-  pathless buffer is R unless `--stdin-filename` says otherwise. Changing any of
-  those is breaking.
+  buffer to stdout. For `format` and `lint`, config discovery starts in the
+  parent directory of `--stdin-filename` or in the working directory when the
+  filename is omitted. A pathless buffer is R unless `--stdin-filename` says
+  otherwise. Changing any of those is breaking.
 
 ## Parser and typed AST
 
