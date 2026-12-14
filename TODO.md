@@ -39,8 +39,7 @@
   may grow.
 - [x] Make `SyntaxKind`, `ast::Expr`, `namespace::DirectiveKind`, `ParseOutput`,
   and `ParseDiagnostic` non-exhaustive.
-- [ ] Keep the choice of incremental strategy (`ReparseKind`) internal if
-  callers only need the resulting tree and diagnostics.
+- [x] Make the incremental reparse strategy (`ReparseKind`) private.
 - [x] Add a formatter entry point that takes source text and a byte range so
   embedders can format a selection without managing Rowan or parser versions.
   For parser embedders, document typed traversal and lossless reconstruction as
