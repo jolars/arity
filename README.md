@@ -122,7 +122,7 @@ installation is required:
 ```yaml
 repos:
   - repo: https://github.com/jolars/arity-pre-commit
-    rev: v0.25.0
+    rev: v1.0.0
     hooks:
       - id: arity-lint
       - id: arity-format
@@ -143,6 +143,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: jolars/arity-action@v1
+        with:
+          version: v1.0.0
 ```
 
 ## Crates

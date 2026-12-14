@@ -23,10 +23,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: jolars/arity-action@v1
+        with:
+          version: v1.0.0
 ```
 
-See the [arity-action README](https://github.com/jolars/arity-action#readme) for
-version pinning and other options.
+`@v1` selects the action version, and `version` selects the Arity CLI release.
+Match the CLI release to your local installation and pre-commit revision. See
+the [arity-action README](https://github.com/jolars/arity-action#readme) for
+other options.
 
 ## pre-commit
 
