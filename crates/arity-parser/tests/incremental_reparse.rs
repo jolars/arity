@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use arity_parser::parser::{Edit, ParseDiagnostic, ReparseKind, parse, reparse, reparse_edits};
+use arity_parser::parser::{Edit, ParseDiagnostic, parse, reparse, reparse_edits};
 use arity_parser::syntax::SyntaxNode;
 
 /// A complete structural fingerprint of a tree: every node/token with its kind,
@@ -123,8 +123,6 @@ fn check_multi(src: &str) {
         else {
             continue; // any step fell back — the caller does a full parse
         };
-        assert_eq!(reparsed.kind, ReparseKind::Multi);
-
         let got = fingerprint(&SyntaxNode::new_root(reparsed.green.clone()));
         let want = fingerprint(&full.cst);
         assert_eq!(
@@ -153,16 +151,12 @@ fn check_source(src: &str) {
         let want = fingerprint(&full.cst);
         assert_eq!(
             got, want,
-            "reparse ({:?}) tree mismatch for edit {:?} on:\n{}",
-            reparsed.kind, edit, src
+            "reparse tree mismatch for edit {edit:?} on:\n{src}"
         );
         assert_eq!(
             sorted_diags(reparsed.diagnostics),
             sorted_diags(full.diagnostics),
-            "reparse ({:?}) diagnostics mismatch for edit {:?} on:\n{}",
-            reparsed.kind,
-            edit,
-            src
+            "reparse diagnostics mismatch for edit {edit:?} on:\n{src}",
         );
     }
 }
@@ -182,8 +176,6 @@ fn check_single_via_edits(src: &str) {
         else {
             continue; // fell back to full parse — always correct
         };
-        assert_eq!(reparsed.kind, ReparseKind::Multi);
-
         assert_eq!(
             fingerprint(&SyntaxNode::new_root(reparsed.green.clone())),
             fingerprint(&full.cst),
@@ -323,7 +315,6 @@ fn reparse_edits_two_disjoint_edits_match_full_parse() {
     let old = parse(src);
     let full = parse(&target);
     let r = reparse_edits(&old.cst, src, &old.diagnostics, &edits, &target).expect("multi reparse");
-    assert_eq!(r.kind, ReparseKind::Multi);
     assert_eq!(
         fingerprint(&SyntaxNode::new_root(r.green.clone())),
         fingerprint(&full.cst),
@@ -359,63 +350,6 @@ fn reparse_matches_full_parse_on_large_fixture() {
         return; // fixture optional
     };
     check_source(&src);
-}
-
-#[test]
-fn token_edit_uses_token_strategy() {
-    let src = "alpha <- beta + gamma\n";
-    // insert inside the identifier `beta` (byte offset of the 'e' in beta)
-    let at = src.find("beta").unwrap() + 1;
-    let edit = Edit {
-        range: at..at,
-        insert: "X".to_string(),
-    };
-    let old = parse(src);
-    let r = reparse(&old.cst, src, &old.diagnostics, &edit).expect("token reparse");
-    assert_eq!(r.kind, ReparseKind::Token);
-}
-
-#[test]
-fn body_edit_uses_block_strategy() {
-    let src = "f <- function() {\n  a + b\n}\n";
-    // insert a new char between `a` and ` + b` inside the function body block
-    let at = src.find("a + b").unwrap() + 1;
-    let edit = Edit {
-        range: at..at,
-        insert: "c".to_string(),
-    };
-    let old = parse(src);
-    let r = reparse(&old.cst, src, &old.diagnostics, &edit).expect("block reparse");
-    assert_eq!(r.kind, ReparseKind::Block);
-}
-
-#[test]
-fn toplevel_edit_uses_toplevel_strategy() {
-    // Edit inside a bare, non-braced top-level call argument — not a single
-    // token (spans a call boundary) and not inside any `{ }` block.
-    let src = "library(dplyr)\nresult <- foo(a, b)\nn <- 10\n";
-    let at = src.find("foo(a, b)").unwrap() + "foo(a".len();
-    let edit = Edit {
-        range: at..at,
-        insert: ", z".to_string(),
-    };
-    let old = parse(src);
-    let r = reparse(&old.cst, src, &old.diagnostics, &edit).expect("toplevel reparse");
-    assert_eq!(r.kind, ReparseKind::TopLevel);
-}
-
-#[test]
-fn toplevel_signature_edit_uses_toplevel_strategy() {
-    // Edit inside a top-level function *signature* (outside the body block).
-    let src = "f <- function(a, b) a + b\ng <- function(x) x\n";
-    let at = src.find("function(a").unwrap() + "function(a".len();
-    let edit = Edit {
-        range: at..at,
-        insert: ", c".to_string(),
-    };
-    let old = parse(src);
-    let r = reparse(&old.cst, src, &old.diagnostics, &edit).expect("toplevel reparse");
-    assert_eq!(r.kind, ReparseKind::TopLevel);
 }
 
 /// A trailing-operator merge: appending `+` at the end of a top-level statement

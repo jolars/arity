@@ -201,9 +201,9 @@ pub fn map_range_through_edits(range: TextRange, edits: &[Edit]) -> Option<TextR
     edits.iter().try_fold(range, map_range_through_edit)
 }
 
-/// Which strategy produced a [`Reparsed`]. Surfaced for tests and benchmarks.
+/// Which strategy produced a [`Reparsed`], for assertions and experiments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReparseKind {
+enum ReparseKind {
     Token,
     Block,
     TopLevel,
@@ -219,7 +219,7 @@ pub enum ReparseKind {
 pub struct Reparsed {
     pub green: GreenNode,
     pub diagnostics: Vec<ParseDiagnostic>,
-    pub kind: ReparseKind,
+    kind: ReparseKind,
 }
 
 /// Recover a single contiguous [`Edit`] (deleted range in `old` + inserted text)
@@ -722,6 +722,50 @@ fn shift(d: &ParseDiagnostic, delta: isize) -> ParseDiagnostic {
 
 fn text_range(start: usize, end: usize) -> TextRange {
     TextRange::new(TextSize::new(start as u32), TextSize::new(end as u32))
+}
+
+#[cfg(test)]
+mod strategy_tests {
+    use super::{Edit, ReparseKind, reparse};
+    use crate::parser::parse;
+
+    fn assert_strategy(src: &str, at: usize, insert: &str, expected: ReparseKind) {
+        let old = parse(src);
+        let edit = Edit {
+            range: at..at,
+            insert: insert.to_string(),
+        };
+        let reparsed = reparse(&old.cst, src, &old.diagnostics, &edit);
+        assert_eq!(reparsed.map(|result| result.kind), Some(expected));
+    }
+
+    #[test]
+    fn token_edit_uses_token_strategy() {
+        let src = "alpha <- beta + gamma\n";
+        let at = src.find("beta").unwrap() + 1;
+        assert_strategy(src, at, "X", ReparseKind::Token);
+    }
+
+    #[test]
+    fn body_edit_uses_block_strategy() {
+        let src = "f <- function() {\n  a + b\n}\n";
+        let at = src.find("a + b").unwrap() + 1;
+        assert_strategy(src, at, "c", ReparseKind::Block);
+    }
+
+    #[test]
+    fn toplevel_edit_uses_toplevel_strategy() {
+        let src = "library(dplyr)\nresult <- foo(a, b)\nn <- 10\n";
+        let at = src.find("foo(a, b)").unwrap() + "foo(a".len();
+        assert_strategy(src, at, ", z", ReparseKind::TopLevel);
+    }
+
+    #[test]
+    fn toplevel_signature_edit_uses_toplevel_strategy() {
+        let src = "f <- function(a, b) a + b\ng <- function(x) x\n";
+        let at = src.find("function(a").unwrap() + "function(a".len();
+        assert_strategy(src, at, ", c", ReparseKind::TopLevel);
+    }
 }
 
 #[cfg(test)]

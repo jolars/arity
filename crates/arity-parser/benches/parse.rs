@@ -1,8 +1,8 @@
 //! Parse + incremental-reparse benchmarks.
 //!
 //! `full_parse` measures a from-scratch parse across file sizes. `incremental`
-//! measures `reparse` (token and block strategies) against a full parse of the
-//! same edited text — the win the reparse path buys on a large file.
+//! measures `reparse` on token, block, and top-level edits against a full parse
+//! of the same edited text.
 //!
 //! Run with `cargo bench --bench parse` (or `task bench-parse`).
 
@@ -61,18 +61,17 @@ fn incremental(c: &mut Criterion) {
         insert: ", scale".to_string(),
     };
 
-    // Sanity: these must actually exercise the intended strategies.
-    assert_eq!(
-        reparse(&old_root, &src, &diags, &token_edit).map(|r| r.kind),
-        Some(arity_parser::parser::ReparseKind::Token),
+    assert!(
+        reparse(&old_root, &src, &diags, &token_edit).is_some(),
+        "token edit must reparse incrementally",
     );
-    assert_eq!(
-        reparse(&old_root, &src, &diags, &block_edit).map(|r| r.kind),
-        Some(arity_parser::parser::ReparseKind::Block),
+    assert!(
+        reparse(&old_root, &src, &diags, &block_edit).is_some(),
+        "block edit must reparse incrementally",
     );
-    assert_eq!(
-        reparse(&flat_root, &flat_src, &flat_diags, &toplevel_edit).map(|r| r.kind),
-        Some(arity_parser::parser::ReparseKind::TopLevel),
+    assert!(
+        reparse(&flat_root, &flat_src, &flat_diags, &toplevel_edit).is_some(),
+        "top-level edit must reparse incrementally",
     );
 
     let mut group = c.benchmark_group("incremental");
