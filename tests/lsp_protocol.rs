@@ -1591,6 +1591,11 @@ fn source_destinations_stay_local_in_editor_diagnostics_and_live_edits() {
 
 #[test]
 fn source_root_marker_changes_refresh_editor_diagnostics() {
+    let has_unused_binding = |findings: &[Value]| {
+        findings
+            .iter()
+            .any(|finding| finding["code"] == "unused-binding")
+    };
     for marker in ["arity.toml", ".git"] {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("tests")).unwrap();
@@ -1605,11 +1610,10 @@ fn source_root_marker_changes_refresh_editor_diagnostics() {
         let uri = path_uri(&dir.path().join("helper.R"));
         let mut h = Harness::start_in_workspace(json!({}), Some(&path_uri(dir.path())));
         h.did_open(&uri, helper, 1);
-        let findings = h.recv_publish_for(&uri, 1);
-        assert!(
-            findings
-                .iter()
-                .any(|finding| finding["code"] == "unused-binding")
+        h.recv_publish_matching(
+            &uri,
+            &format!("before creating {marker}"),
+            has_unused_binding,
         );
 
         // For arity.toml, remove the nearer config so the newly created root
@@ -1624,7 +1628,7 @@ fn source_root_marker_changes_refresh_editor_diagnostics() {
                 "changes": [{ "uri": path_uri(&dir.path().join(marker)), "type": 1 }]
             }),
         );
-        assert!(h.recv_publish_for(&uri, 1).is_empty(), "{marker}");
+        h.recv_publish_matching(&uri, &format!("after creating {marker}"), |d| d.is_empty());
         std::fs::remove_file(dir.path().join(marker)).unwrap();
         h.notify(
             "workspace/didChangeWatchedFiles",
@@ -1632,12 +1636,10 @@ fn source_root_marker_changes_refresh_editor_diagnostics() {
                 "changes": [{ "uri": path_uri(&dir.path().join(marker)), "type": 3 }]
             }),
         );
-        let findings = h.recv_publish_for(&uri, 1);
-        assert!(
-            findings
-                .iter()
-                .any(|finding| finding["code"] == "unused-binding"),
-            "{marker}"
+        h.recv_publish_matching(
+            &uri,
+            &format!("after deleting {marker}"),
+            has_unused_binding,
         );
         h.shutdown();
     }
