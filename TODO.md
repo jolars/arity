@@ -85,6 +85,18 @@ output and semantic noise. Rule coverage and style options follow those fixes.
 
 ## Linter
 
+- [ ] **Discover standalone script context for selected-file linting.** If
+  `parent.R` defines a value and then sources `child.R`, linting only the
+  staged child can falsely flag that value as an `undefined-symbol`. Linting
+  only a caller can also hide a real undefined symbol when its sourced helper
+  is on disk but outside the lint targets. Extend the package linter's existing
+  scope-only loading to statically resolved `source()` dependencies. Decide
+  how to identify caller scripts for a selected helper and reuse the existing
+  source-order analysis. Use the extra scripts as context for findings on the
+  selected files. Test both cases with the same file selected alone and in a
+  batch. See the vscode-R adoption item for runner environments that need
+  explicit declarations.
+
 - [ ] Report calls to deprecated or defunct functions defined in project
   source. Start with unconditional, base-resolved `.Deprecated()` and
   `.Defunct()` calls at function entry, and extract literal replacement names
