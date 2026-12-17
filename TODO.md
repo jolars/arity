@@ -1,18 +1,6 @@
 # TODOs
 
-## vscode-R adoption feedback (2026-11-14)
-
-Investigated the seven Arity-specific points in [vscode-R PR
-#1946](https://github.com/REditorSupport/vscode-R/pull/1946) against Arity
-0.30.0 at `39014aa` and the PR head at `3c54a6e` (58 R files). Built the release
-binary, checked reduced examples, and reran default lint and formatter
-verification on `R/`, `sess/`, `scripts/`, and `src/test/examples/`. R behavior
-below was checked with R 4.6.1, including tinytest 1.4.3's runner. The PR head
-passes `format --verify` with its width-100 config. The reported timings and
-comparisons with Air, Jarl, and lintr were not remeasured.
-
-Prioritize formatter idempotence and config discovery, then machine-readable
-output and semantic noise. Rule coverage and style options follow those fixes.
+## Entry points
 
 - [ ] Add narrowly scoped declarations of external entry points and runner
   environments where static evidence is insufficient. Exact entry-point
