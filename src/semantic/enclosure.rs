@@ -403,8 +403,8 @@ impl SemanticModel {
         })
     }
 
-    /// One source occurrence cannot be rewritten differently in method copies
-    /// and in the original closure, so a mixed identity makes rename unsafe.
+    /// Every read to be renamed must refer to the binding in each context.
+    /// Method copies can acquire other bindings, and data masks can supply columns.
     pub fn binding_rename_is_safe(&self, id: BindingId) -> bool {
         let binding = self.binding(id);
         if self.method_enclosures.bindings.iter().any(|effect| {
@@ -419,7 +419,10 @@ impl SemanticModel {
                 && !self.blocks_source_navigation(definition)
                 && self
                     .read_sites(binding)
-                    .all(|ident| !self.blocks_source_navigation(ident.range))
+                    .all(|ident| {
+                        !self.blocks_source_navigation(ident.range)
+                            && !self.may_be_data_column(ident.range)
+                    })
                 && self
                     .contextual_write_ranges(binding)
                     .into_iter()

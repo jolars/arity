@@ -133,6 +133,8 @@ pub struct SemanticModel {
     /// (a conservative reassignment; see `reads_reached`), and a free/undefined
     /// read reaches none. Read via [`ident_bindings`](Self::ident_bindings).
     ident_bindings: Vec<Vec<BindingId>>,
+    /// Identifier reads whose spelling may refer to a column in an active data mask.
+    possible_column_reads: HashSet<TextRange>,
     /// Whether the file calls `attach()` or `load()` — scope introducers whose
     /// bindings arity can't enumerate statically (`attach`'s data-frame columns
     /// go on the search path; `load` restores arbitrary names from an `.rda`).
@@ -204,6 +206,10 @@ impl SemanticModel {
     /// def-use edge.
     pub fn ident_bindings(&self, ident_index: usize) -> &[BindingId] {
         &self.ident_bindings[ident_index]
+    }
+
+    pub(crate) fn may_be_data_column(&self, range: TextRange) -> bool {
+        self.possible_column_reads.contains(&range)
     }
 
     pub fn loaded_packages(&self) -> &[LoadedPackage] {

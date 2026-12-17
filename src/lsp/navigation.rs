@@ -377,7 +377,7 @@ pub(crate) fn rename_with_scope(
 
         // Intra-file: the cursor names a local binding (or sits on its definition).
         if let Some(target) = resolve_local_target(root, model, off) {
-            if !model.binding_rename_is_safe(target.binding) {
+            if model.may_be_data_column(target.range) || !model.binding_rename_is_safe(target.binding) {
                 return None;
             }
             let intra = rename_edits(model, &target, new_name, line_index, encoding);
@@ -409,6 +409,7 @@ pub(crate) fn rename_with_scope(
         // A namespaced name is a package export with no in-tree sites to rewrite.
         let token = pick_name_token(root, off)?;
         if token.kind() != SyntaxKind::IDENT
+            || model.may_be_data_column(token.text_range())
             || model.blocks_source_navigation(token.text_range())
             || matches!(
                 symbol_query_at(root, off),
@@ -730,7 +731,7 @@ pub(crate) fn compute_prepare_rename_in(
     let model = crate::project::classes::standalone_semantic_model(&root);
     let off = TextSize::new(offset.min(text.len()) as u32);
     let target = resolve_local_target(&root, &model, off)?;
-    if !model.binding_rename_is_safe(target.binding) {
+    if model.may_be_data_column(target.range) || !model.binding_rename_is_safe(target.binding) {
         return None;
     }
     let token = pick_name_token(&root, off)?;
@@ -854,7 +855,7 @@ pub fn compute_rename(
     let model = crate::project::classes::standalone_semantic_model(&root);
     let off = TextSize::new(offset.min(text.len()) as u32);
     let target = resolve_local_target(&root, &model, off)?;
-    if !model.binding_rename_is_safe(target.binding) {
+    if model.may_be_data_column(target.range) || !model.binding_rename_is_safe(target.binding) {
         return None;
     }
     let line_index = LineIndex::new(text);
@@ -1389,6 +1390,28 @@ mod tests {
         );
         let b_edits = changes.get(&uri_b).expect("b.R read is edited");
         assert_eq!(b_edits.len(), 1);
+    }
+
+    #[test]
+    fn rename_via_db_declines_a_cross_file_read_in_a_data_mask() {
+        let a_src = "x <- 10\n";
+        let b_src = "source(\"a.R\")\ndplyr::mutate(d, y = x)\n";
+        let snapshot = rename_workspace(a_src, b_src);
+        for (path, source, offset) in [("a.R", a_src, 0), ("b.R", b_src, b_src.rfind("x").unwrap())] {
+            let path = ws_path(path);
+            assert!(
+                rename_via_db(
+                    &snapshot,
+                    &path,
+                    &uri::from_path(&path).unwrap(),
+                    &buf(source),
+                    offset,
+                    "other",
+                    PositionEncoding::Utf16,
+                )
+                .is_none()
+            );
+        }
     }
 
     #[test]

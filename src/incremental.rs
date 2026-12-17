@@ -2638,8 +2638,14 @@ impl Analysis {
         {
             return None;
         }
+        let without_column_ambiguity = |ranges: Vec<TextRange>| {
+            ranges
+                .iter()
+                .all(|range| !model.may_be_data_column(*range))
+                .then_some(ranges)
+        };
         if self.0.workspace().is_none() {
-            return Some(all_reads);
+            return without_column_ambiguity(all_reads);
         }
         let graph = project_graph(&self.0);
 
@@ -2657,8 +2663,10 @@ impl Analysis {
         // position-gated against it, so every free read of the name binds to it.
         if !skip_body {
             match graph.top_level_read_binding(reader, name) {
-                ReadBinding::NoTopLevelRead => return Some(all_reads),
-                ReadBinding::Resolved(def) if cohort.contains(&def) => return Some(all_reads),
+                ReadBinding::NoTopLevelRead => return without_column_ambiguity(all_reads),
+                ReadBinding::Resolved(def) if cohort.contains(&def) => {
+                    return without_column_ambiguity(all_reads);
+                }
                 _ => {}
             }
         }
@@ -2693,7 +2701,7 @@ impl Analysis {
                 }
             }
         }
-        Some(
+        without_column_ambiguity(
             all_reads
                 .into_iter()
                 .filter(|range| !skip.contains(range))

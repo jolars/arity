@@ -1,51 +1,5 @@
 # TODOs
 
-## 1.0.0
-
-### Before tagging the CLI
-
-- [x] Make the published root `arity` Cargo package binary-only. Keep the
-  implementation accessible to repository tests and tools. Direct Rust
-  embedders to `arity-parser` and `arity-formatter`. Revisit a separate lint
-  crate when a downstream consumer needs in-process linting.
-- [x] Define `lint --output json` independently of the internal `Diagnostic`
-  type. Preserve the array, field names, severity casing, optional `fix`, and
-  zero-based, end-exclusive UTF-8 byte ranges. Report serialization failures
-  on stderr with exit 2. Cover non-UTF-8 filenames, non-ASCII source, syntax
-  errors, fixes, and clean runs in CLI tests. Use a new output mode if a future
-  format needs an incompatible shape.
-- [x] Honor `--config` and `--no-config` in `arity lsp`. Test the overrides
-  over stdio for formatting and linting.
-- [ ] Test shared `arity.toml` files with `arity-r`. Its config resolver rejects
-  `extend` and `[format] roxygen`, both valid in the CLI. Decide which settings
-  the R package supports and accept valid shared keys outside that subset. Keep
-  typo detection in the CLI and LSP.
-- [ ] Publish the 1.x compatibility policy for command syntax, stdout and
-  stderr, exit codes, lint JSON, config keys and precedence, lint IDs, directive
-  semantics, and documented LSP settings. Allow formatter output and lint
-  findings to evolve. Reserve new default-enabled rules and deliberate layout
-  changes for minor releases. Guard these contracts with CLI, schema, and LSP
-  tests, and baseline any supported Rust API with `cargo-semver-checks`.
-
-### Before stabilizing the parser and formatter crates
-
-- [x] Add builders and getters to `FormatStyle` and migrate callers in this
-  repository.
-- [ ] Migrate dprint and `arity-r` to the builders after a formatter release
-  ships them. Make the fields private in the following breaking formatter
-  release.
-- [x] Make `FormatError`, `DescriptionFormatError`, and `DeclineReason`
-  non-exhaustive. Provide accessors or extensible variants where error payloads
-  may grow.
-- [x] Make `SyntaxKind`, `ast::Expr`, `namespace::DirectiveKind`, `ParseOutput`,
-  and `ParseDiagnostic` non-exhaustive.
-- [x] Make the incremental reparse strategy (`ReparseKind`) private.
-- [x] Add a formatter entry point that takes source text and a byte range so
-  embedders can format a selection without managing Rowan or parser versions.
-  For parser embedders, document typed traversal and lossless reconstruction as
-  guarantees and allow CST shape, raw kind numbers, and recovery details to
-  evolve.
-
 ## vscode-R adoption feedback (2026-11-14)
 
 Investigated the seven Arity-specific points in [vscode-R PR
@@ -931,6 +885,10 @@ coverage need not block useful workspace support.
   recognition in lint rules. Preserve parser ownership of tag structure and
   the test-only projector's faithful role; use `roxygen-parity` for actual
   CST parity gaps.
+- [ ] **Explicit roxygen type hints.** Use verified class annotations in
+  parameter, return, and member documentation to help resolve receivers for
+  member completion. Cover unambiguous class names before inherited annotations
+  or unions.
 
 #### 9. Diagnostics and validation on real packages
 
@@ -960,6 +918,18 @@ coverage need not block useful workspace support.
 
 ### Navigation
 
+- **Distinguish lexical bindings from data columns.**
+  - [x] Refuse Rename when a read in a recognized data mask might select a data
+    column or the binding being renamed, including reads across files.
+  - [ ] Resolve explicit `.env$name` references in supported tidy-eval
+    contexts and keep `.data$name` separate from lexical references.
+  - [ ] Use those identities in Find References and Go to Definition,
+    including for columns from known constructors. Distinguish arguments
+    evaluated in the calling environment from arguments evaluated in the mask.
+- [ ] **Editor support inside glue templates.** Reuse the interpolation parser
+  to map expressions in quoted and raw strings back to the buffer. Start with
+  semantic highlighting and Go to Definition, then add completion and Rename.
+
 - [ ] **Go-to-declaration/type-definition/implementation**. Low priority for
   general R bindings; likely alias to definition or omit. Class/member and
   generic-method implementation navigation belongs to the
@@ -988,6 +958,11 @@ coverage need not block useful workspace support.
 ### Completion & signatures
 
 - Completion (`textDocument/completion` + `completionItem/resolve`).
+  - [ ] Send explicit replacement ranges for R identifiers, including dotted
+    names such as `is.na`. Follow the existing DESCRIPTION completion provider.
+  - [ ] Offer package names in R expressions and in `library()` and `require()`
+    package arguments. Insert `::` for the expression form and preserve plain
+    package names in loader calls.
   - [ ] Snippet/paren insertion
   - [ ] Fuzzy/case-insensitive prefix matching
   - [ ] Function-vs-variable kind for locals
@@ -1064,13 +1039,13 @@ coverage need not block useful workspace support.
   existing `format_range` path and pin the trigger characters plus CRLF edits in
   protocol tests. (2026-07-02 languageserver survey.)
 
-- [ ] **Inlay hints for R** (`textDocument/inlayHint`). E.g. argument-name hints
-  at call sites (matching positional args to index formals). Speculative. Not
-  loved by all users, possibly opt-in or omit altogether. The provider itself now
-  exists, serving a `DESCRIPTION`'s dependency versions; the R arm attaches in
-  `inlay_hints_via_db`, and `on_inlay_hint`'s early decline for non-DESCRIPTION
-  documents is what goes away. If this lands, the knob it wants is a granularity
-  one (off / description-versions / all), not a bare boolean.
+- [ ] **Inlay hints for R** (`textDocument/inlayHint`). Add opt-in argument
+  names for positional arguments in calls with unambiguous signatures, including
+  resolved member calls. Reuse signature resolution and the existing DESCRIPTION
+  inlay hint provider.
+- [ ] **R language services in Quarto and R Markdown.** Route executable R
+  chunks through the existing providers and map positions back to the host
+  document. Preserve the document's workspace context.
 
 ### Cross-cutting prerequisite
 

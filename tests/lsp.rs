@@ -592,6 +592,38 @@ fn prepare_rename_declines_a_nonlocal_name() {
 }
 
 #[test]
+fn rename_declines_a_binding_used_in_a_data_mask() {
+    for text in [
+        "x <- 10\nd <- data.frame(x = 1)\ndplyr::mutate(d, y = x)\n",
+        "x <- 10\nwith(d, x)\n",
+        "x <- 10\ndt <- data.table::data.table(x = 1)\ndt[x > 0]\n",
+        "x <- 10\nstats::lm(y ~ z, data = d, weights = x)\n",
+    ] {
+        for offset in [0, text.rfind("x").unwrap()] {
+            assert!(
+                compute_prepare_rename(text, offset, PositionEncoding::Utf16).is_none(),
+                "{text}"
+            );
+            assert!(
+                compute_rename(text, offset, "other", PositionEncoding::Utf16).is_none(),
+                "{text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn rename_allows_an_argument_of_a_locally_defined_masking_verb() {
+    let text = "mutate <- function(x) x\nx <- 10\nmutate(x)\n";
+    let offset = text.find("x <-").unwrap();
+    let edits = compute_rename(text, offset, "other", PositionEncoding::Utf16).unwrap();
+    assert_eq!(
+        edits,
+        vec![edit_at(1, 0, 1, "other"), edit_at(2, 7, 8, "other")]
+    );
+}
+
+#[test]
 fn rename_rewrites_definition_and_reads() {
     let edits = compute_rename(
         "value <- 1\nprint(value)\n",

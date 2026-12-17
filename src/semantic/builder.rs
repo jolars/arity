@@ -61,6 +61,7 @@ pub(crate) fn build_with_s7(
             escape: None,
             gate_depth: 0,
             pin_depth: 0,
+            pinned_data_depth: 0,
             gate_verb: None,
             ident_gates: Vec::new(),
             data_tables: HashSet::new(),
@@ -123,6 +124,8 @@ struct BuildCtx<'a> {
     /// None of those hinge on a name that a local binding could shadow, so a
     /// read under one is masked for good.
     pin_depth: usize,
+    /// Pinned masks that can resolve a bare name as a data column.
+    pinned_data_depth: usize,
     /// Index into [`SemanticModel::idents`] of the read of the enclosing
     /// gateable verb's own name, when exactly one such mask is open and nothing
     /// pins it. Stamped onto each read via [`ident_gates`](Self::ident_gates).
@@ -151,6 +154,16 @@ impl BuildCtx<'_> {
     fn exit_pinned_mask(&mut self) {
         self.pin_depth -= 1;
         self.mask_depth -= 1;
+    }
+
+    fn enter_pinned_data_mask(&mut self) {
+        self.enter_pinned_mask();
+        self.pinned_data_depth += 1;
+    }
+
+    fn exit_pinned_data_mask(&mut self) {
+        self.pinned_data_depth -= 1;
+        self.exit_pinned_mask();
     }
 
     /// Open a data-masking verb's mask, attributing the reads inside to
@@ -202,6 +215,7 @@ impl BuildCtx<'_> {
 fn walk_evaluated(ctx: &mut BuildCtx<'_>, element: &SyntaxElement, scope: ScopeId) {
     let mask_depth = std::mem::take(&mut ctx.mask_depth);
     let pin_depth = std::mem::take(&mut ctx.pin_depth);
+    let pinned_data_depth = std::mem::take(&mut ctx.pinned_data_depth);
     let gate_depth = std::mem::take(&mut ctx.gate_depth);
     let quote_depth = std::mem::take(&mut ctx.quote_depth);
     let gate_verb = ctx.gate_verb.take();
@@ -213,6 +227,7 @@ fn walk_evaluated(ctx: &mut BuildCtx<'_>, element: &SyntaxElement, scope: ScopeI
     ctx.gate_verb = gate_verb;
     ctx.quote_depth = quote_depth;
     ctx.gate_depth = gate_depth;
+    ctx.pinned_data_depth = pinned_data_depth;
     ctx.pin_depth = pin_depth;
     ctx.mask_depth = mask_depth;
 }
@@ -255,6 +270,7 @@ fn apply_shadow_gate(model: &mut SemanticModel, ident_gates: &[Option<u32>]) {
             .or_insert_with(|| !model.ident_bindings[verb as usize].is_empty());
         if is_shadowed {
             model.idents[idx].data_masked = false;
+            model.possible_column_reads.remove(&model.idents[idx].range);
         }
     }
 }
@@ -339,6 +355,9 @@ fn record_ident_read(ctx: &mut BuildCtx<'_>, tok: &SyntaxToken<RLanguage>, scope
         && (ident.is_dots() || ident.is_reserved_constant())
     {
         return;
+    }
+    if ctx.gate_depth > 0 || ctx.pinned_data_depth > 0 {
+        ctx.model.possible_column_reads.insert(tok.text_range());
     }
     push_ident(
         ctx,
@@ -892,11 +911,11 @@ fn walk_model_frame_arg_list(
             _ => false,
         };
         if masked {
-            ctx.enter_pinned_mask();
+            ctx.enter_pinned_data_mask();
         }
         walk_element(ctx, &el, scope);
         if masked {
-            ctx.exit_pinned_mask();
+            ctx.exit_pinned_data_mask();
         }
     }
 }
@@ -1000,9 +1019,9 @@ fn handle_subset(ctx: &mut BuildCtx<'_>, node: &SyntaxNode, scope: ScopeId) {
         {
             // Pinned: the form was identified by syntax, not by a name a local
             // binding could shadow.
-            ctx.enter_pinned_mask();
+            ctx.enter_pinned_data_mask();
             walk_node(ctx, child, scope);
-            ctx.exit_pinned_mask();
+            ctx.exit_pinned_data_mask();
         } else {
             walk_element(ctx, &el, scope);
         }
@@ -1396,11 +1415,11 @@ fn handle_binary(ctx: &mut BuildCtx<'_>, node: &SyntaxNode, scope: ScopeId) {
                                             }
                                             None => {
                                                 if masked {
-                                                    ctx.enter_pinned_mask();
+                                                    ctx.enter_pinned_data_mask();
                                                 }
                                                 walk_node(ctx, &grandchild, scope);
                                                 if masked {
-                                                    ctx.exit_pinned_mask();
+                                                    ctx.exit_pinned_data_mask();
                                                 }
                                             }
                                         }
