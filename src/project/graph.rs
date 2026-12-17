@@ -1382,6 +1382,9 @@ pub fn external_resolution(
     let mut source_unresolved = BTreeMap::<&str, bool>::new();
     if let Some(reads) = &visibility.source_reads {
         for (key, status) in &reads.reads {
+            if key.local {
+                continue;
+            }
             *source_unresolved.entry(&key.name).or_default() |=
                 *status == crate::project::source_env::SourceRead::Unbound;
         }

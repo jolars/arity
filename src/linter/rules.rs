@@ -130,6 +130,8 @@ fn correctness_rules() -> Vec<Box<dyn Rule>> {
         Box::new(correctness::UndefinedSymbol),
         Box::new(correctness::UnusedBinding),
         Box::new(correctness::DuplicateFormal),
+        Box::new(correctness::DeprecatedFunction::Deprecated),
+        Box::new(correctness::DeprecatedFunction::Defunct),
         Box::new(correctness::DuplicatedArguments),
         Box::new(correctness::EqualsNa),
         Box::new(correctness::EqualsNan),
@@ -553,6 +555,8 @@ impl EnabledRules {
 /// current buffer. Project runs can also supply facts from sibling files.
 #[derive(Default)]
 pub struct FileContext<'a> {
+    /// Project functions with confirmed base R entry markers.
+    pub deprecations: Option<&'a crate::project::deprecation::Deprecations>,
     /// See [`RuleContext::project`].
     pub project: Option<&'a FileScope<'a>>,
     /// See [`RuleContext::resolution`].
@@ -566,6 +570,9 @@ pub struct FileContext<'a> {
 }
 
 pub struct RuleContext<'a> {
+    deprecations: Option<&'a crate::project::deprecation::Deprecations>,
+    binding_keys: OnceLock<HashMap<rowan::TextRange, crate::project::source_env::BindingKey>>,
+    ident_lookup: OnceLock<HashMap<rowan::TextRange, usize>>,
     pub path: &'a Path,
     pub root: &'a SyntaxNode,
     pub model: &'a SemanticModel,
@@ -782,6 +789,15 @@ impl RuleContext<'_> {
                 .project
                 .is_some_and(|scope| scope.resolves(&ident.name)),
         }
+    }
+
+    fn source_binding_key(
+        &self,
+        range: rowan::TextRange,
+    ) -> Option<&crate::project::source_env::BindingKey> {
+        self.binding_keys
+            .get_or_init(|| crate::project::source_env::binding_keys(self.model))
+            .get(&range)
     }
 
     pub(crate) fn source_read_binding(
@@ -1092,12 +1108,15 @@ pub(crate) fn run_rules_with_cancellation(
     let enabled = resolved.enabled_except(&ignored);
     let suppressions = SuppressionMap::build(root);
     let ctx = RuleContext {
+        binding_keys: OnceLock::new(),
+        ident_lookup: OnceLock::new(),
         path,
         root,
         model,
         cfg,
         symbols,
         project: file.project,
+        deprecations: file.deprecations,
         resolution: file.resolution,
         package: file.package,
         topics: file.topics,
@@ -1628,12 +1647,15 @@ mod tests {
         let cfg = FileControlFlow::build(&root);
         let symbols = crate::semantic::StaticBaseR::new();
         let ctx = RuleContext {
+            binding_keys: OnceLock::new(),
+            ident_lookup: OnceLock::new(),
             path: Path::new("test.R"),
             root: &root,
             model: &model,
             cfg: &cfg,
             symbols: &symbols,
             project: None,
+            deprecations: None,
             resolution: None,
             package: None,
             topics: None,

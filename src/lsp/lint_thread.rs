@@ -93,6 +93,7 @@ pub(crate) fn spawn_lint_thread(
                 read_spawner,
                 index_pool: TaskPool::new("arity-index", 1),
                 resolved_rules: None,
+                deprecations: HashMap::new(),
                 position_encoding,
             };
             // Reads use a separate channel and could otherwise overtake a
@@ -111,6 +112,7 @@ pub(crate) fn spawn_lint_thread(
 /// lint thread: the analyze for `uri`@`version` has completed (or unwound on
 /// cancellation) and dropped its db clone, so the in-flight slot is free.
 pub(crate) struct AnalyzeDone {
+    deprecations: Option<Arc<crate::project::deprecation::Deprecations>>,
     uri: Uri,
     version: i32,
     index: Option<IndexRequest>,
@@ -254,6 +256,9 @@ pub(crate) struct LintWorker {
     /// Single-thread pool that isolates background package indexing — the one
     /// unbounded-duration job — from the read pool.
     index_pool: TaskPool,
+    /// Compare only results using the same library cache. Alternating between
+    /// roots with different attached exports must never cause a relint loop.
+    deprecations: HashMap<Option<PathBuf>, Arc<crate::project::deprecation::Deprecations>>,
     /// The resolved rule set, cached across keystrokes and rebuilt only when the
     /// lint config changes. Resolving instantiates the rule registry and derives
     /// the dispatch table + severity map ([`ResolvedRules`]); doing it once per
@@ -300,6 +305,14 @@ impl LintWorker {
                         // (different version) must not clear the new analyze.
                         if matches!(&self.inflight, Some(f) if f.uri == done.uri && f.version == done.version) {
                             self.inflight = None;
+                            if let Some(current) = done.deprecations {
+                                let root = self.index_install.as_ref().and_then(|index| index.root.clone());
+                                if let Some(old) = self.deprecations.insert(root, Arc::clone(&current))
+                                    && !Arc::ptr_eq(&old, &current) && old != current
+                                {
+                                    let _ = self.out_tx.send(Outbound::RelintAll);
+                                }
+                            }
                             if let Some(index) = done.index {
                                 self.update_package_index(&index);
                             }
@@ -408,7 +421,11 @@ impl LintWorker {
             return;
         };
         let files = workspace.members(&self.db).clone();
-        crate::linter::check::seed_s7_floors_from_config(&mut self.db, &files, &self.config_options);
+        crate::linter::check::seed_s7_floors_from_config(
+            &mut self.db,
+            &files,
+            &self.config_options,
+        );
     }
 
     /// Refresh db membership after a `workspace/didRenameFiles`, then re-lint
@@ -445,7 +462,12 @@ impl LintWorker {
         let member_changed = if batch.r_created.is_empty() && batch.r_deleted.is_empty() {
             false
         } else {
-            apply_r_membership(&mut self.db, &batch.r_created, &batch.r_deleted, &self.config_options)
+            apply_r_membership(
+                &mut self.db,
+                &batch.r_created,
+                &batch.r_deleted,
+                &self.config_options,
+            )
         };
         relint |= member_changed;
         if member_changed {
@@ -651,8 +673,12 @@ impl LintWorker {
             // Parse errors (None): the rules can't run, but the parser's
             // diagnostics are still published so the editor shows the error.
             None => {
-                self.publish_parse_diagnostics(&req, active);
-                return false;
+                let findings = crate::linter::syntax_error_diagnostics(
+                    self.db.parse_diagnostics(active),
+                    &req.path,
+                );
+                let buffer = Arc::clone(&req.buffer);
+                return self.spawn_analyze(&req, buffer, None, move |_| findings);
             }
         };
 
@@ -752,6 +778,7 @@ impl LintWorker {
         discover_index: Option<(SourceFile, IndexRequest)>,
         analyze: impl FnOnce(&Analysis) -> Vec<Diagnostic> + Send + 'static,
     ) -> bool {
+        let is_r = matches!(req.kind, DocumentKind::R);
         let snapshot = self.db.snapshot();
         let out_tx = self.out_tx.clone();
         let done_tx = self.done_tx.clone();
@@ -765,10 +792,17 @@ impl LintWorker {
         let encoding = self.position_encoding;
         self.read_spawner.spawn(move || {
             let mut index = None;
+            let mut deprecations = None;
             let result = salsa::Cancelled::catch(AssertUnwindSafe(|| {
                 index = discover_index
                     .map(|(file, request)| request.with_references(snapshot.semantic_model(file)));
-                analyze(&snapshot)
+                let findings = analyze(&snapshot);
+                if is_r {
+                    deprecations = Some(Arc::clone(
+                        crate::project::deprecation::project_deprecations(snapshot.as_db()),
+                    ));
+                }
+                findings
             }));
             if let Ok(diagnostics) = result {
                 let line_index = buffer.line_index();
@@ -785,33 +819,13 @@ impl LintWorker {
             }
             drop(snapshot);
             let _ = done_tx.send(AnalyzeDone {
+                deprecations,
                 uri,
                 version,
                 index,
             });
         });
         true
-    }
-
-    /// Publish the parser's diagnostics for `active` as `syntax-error` findings.
-    /// Used when parse errors block the lint rules: the rules can't run on a
-    /// broken tree, but the error must still reach the editor rather than being
-    /// cleared. The findings are cached (like lint findings) so the pull path
-    /// answers with them too.
-    fn publish_parse_diagnostics(&self, req: &LintRequest, active: SourceFile) {
-        let findings =
-            crate::linter::syntax_error_diagnostics(self.db.parse_diagnostics(active), &req.path);
-        let line_index = req.buffer.line_index();
-        let diags: Vec<LspDiagnostic> = findings
-            .iter()
-            .map(|d| to_lsp_diagnostic(d, line_index, self.position_encoding))
-            .collect();
-        let _ = self.out_tx.send(Outbound::Diagnostics {
-            uri: req.uri.clone(),
-            version: req.version,
-            diags,
-            findings: Arc::new(findings),
-        });
     }
 
     /// Publish empty diagnostics for `req` (clears any stale findings) without
@@ -1191,6 +1205,7 @@ mod tests {
             read_spawner: pool.spawner(),
             index_pool: TaskPool::new("test-close-index", 1),
             resolved_rules: None,
+            deprecations: HashMap::new(),
             position_encoding: PositionEncoding::Utf16,
         };
         let (file, _) = worker.db.upsert_description(dir.path(), dirty);

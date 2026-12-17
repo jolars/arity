@@ -431,15 +431,10 @@ impl Replay<'_> {
                 }
                 match value.definitions.len() {
                     _ if value.uncertain => SourceRead::Unknown,
-                    0 => SourceRead::Bound(path.to_path_buf()),
-                    1 => SourceRead::Bound(
-                        value
-                            .definitions
-                            .first()
-                            .expect("one definition")
-                            .path
-                            .clone(),
-                    ),
+                    1 => {
+                        let definition = value.definitions.first().expect("one definition");
+                        SourceRead::Bound(definition.path.clone(), definition.key.clone())
+                    }
                     _ => SourceRead::Unknown,
                 }
             }
@@ -540,6 +535,11 @@ impl Replay<'_> {
                     self.functions(&b);
                     state.join(a, b);
                 }
+                Event::MutateBindings => {
+                    for destination in 0..state.frames.len() {
+                        self.opaque(state, destination);
+                    }
+                }
                 Event::Source {
                     edge,
                     destination,
@@ -619,6 +619,9 @@ impl Replay<'_> {
     fn opaque(&mut self, state: &mut State, destination: usize) {
         let frame = &mut state.frames[destination];
         frame.opaque = true;
+        for value in frame.values.values_mut() {
+            value.uncertain = true;
+        }
         if frame.execution {
             self.output
                 .reads

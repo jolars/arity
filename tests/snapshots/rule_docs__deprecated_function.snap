@@ -1,0 +1,25 @@
+---
+source: tests/rule_docs.rs
+expression: render_rule_doc(&rule)
+---
+### `deprecated-function`
+
+Flag direct calls to project functions that start with base R's `.Deprecated()`. These calls warn that the function may be removed. When the marker names a replacement, check its arguments before switching.
+
+This rule is **enabled by default**.
+
+Calling a deprecated function:
+
+```r
+old <- function() .Deprecated("fresh")
+old()
+```
+
+```text
+warning: deprecated-function
+ --> example.R:2:1
+  |
+2 | old()
+  | ^^^ function `old` is deprecated
+  = help: use `fresh` instead
+```

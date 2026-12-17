@@ -5498,3 +5498,38 @@ fn s7_source_graph_is_lazy_and_shared_across_files_and_body_edits() {
     db.semantic_model(second);
     assert!(!count_by_kind(&db.query_log()).contains_key(&QueryKind::S7SourceGraph));
 }
+
+#[test]
+fn deprecated_function_replacement_tracks_definition_edits() {
+    use arity::linter::check_document_in_project;
+    use arity::rindex::provider::CompositeProvider;
+    let (mut db, a, b) = package_ab("old <- function() 1\n", "caller <- function() old()\n");
+    for (body, expected) in [
+        ("1", None),
+        (".Deprecated('fresh')", Some("fresh")),
+        ("{ .Deprecated('fresh'); 2 }", Some("fresh")),
+        (".Deprecated('other')", Some("other")),
+        ("1", None),
+    ] {
+        db.clear_query_log();
+        db.set_file_text(a, format!("old <- function() {body}\n"));
+        let findings = check_document_in_project(
+            &mut db,
+            Path::new("/pkg/R/b.R"),
+            b,
+            &Default::default(),
+            &CompositeProvider::base_only(),
+        )
+        .unwrap();
+        assert_eq!(
+            findings
+                .into_iter()
+                .find(|d| d.rule == "deprecated-function")
+                .and_then(|d| d.message.suggestion),
+            expected.map(|name| format!("use `{name}` instead"))
+        );
+        if body.starts_with('{') {
+            assert!(!count_by_kind(&db.query_log()).contains_key(&QueryKind::ProjectDeprecations));
+        }
+    }
+}

@@ -39,16 +39,9 @@
   batch. See the vscode-R adoption item for runner environments that need
   explicit declarations.
 
-- [ ] Report calls to deprecated or defunct functions defined in project
-  source. Start with unconditional, base-resolved `.Deprecated()` and
-  `.Defunct()` calls at function entry, and extract literal replacement names
-  when available. Carry the metadata through single-file semantics and
-  range-free project projections so diagnostics follow resolved function
-  identities, including across files. Respect shadowing of both the marker
-  and the deprecated function; do not infer whole-function deprecation from
-  conditional, quoted, or nested calls. Add positive and negative fixtures,
-  including cross-file resolution and incremental updates. Report at the use
-  site with a replacement suggestion when known; no general autofix.
+- [x] Report direct calls to deprecated and defunct project functions with
+  `deprecated-function` and `defunct-function`. Suggest literal replacements
+  without applying fixes.
 
 - [ ] Extend deprecation detection to installed dependencies during package
   indexing. Inspect closure bodies statically for `.Deprecated()` and

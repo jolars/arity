@@ -1,7 +1,9 @@
 //! Correctness rules — likely bugs.
 
+mod deprecated_function;
 mod download_file;
 mod duplicate_formal;
+pub use deprecated_function::DeprecatedFunction;
 mod duplicated_arguments;
 mod empty_assignment;
 mod equals_na;

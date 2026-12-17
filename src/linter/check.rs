@@ -34,7 +34,8 @@ use crate::semantic::SymbolProvider;
 
 use super::diagnostic::{Diagnostic, Severity, ViolationData};
 use super::rules::{
-    FileContext, ResolvedRules, default_symbol_provider, run_dcf_rules, run_readme_rules, run_rules_with_cancellation,
+    FileContext, ResolvedRules, default_symbol_provider, run_dcf_rules, run_readme_rules,
+    run_rules_with_cancellation,
 };
 
 /// Synthetic rule id carried by findings that originate from the parser's error
@@ -209,7 +210,9 @@ pub fn check_files_with_configs<'a>(
 ) -> Result<LintResult, LintError> {
     let options = ConfigOptions::default();
     check_files_with_scope_configs(discovered, config_for, index_for, |path| {
-        Ok(path.parent().and_then(|dir| configured_s7_floor(dir, &options)))
+        Ok(path
+            .parent()
+            .and_then(|dir| configured_s7_floor(dir, &options)))
     })
 }
 
@@ -428,6 +431,9 @@ fn check_files_in<'a>(
                         &fallback,
                         &FileContext {
                             project: Some(&file_scope),
+                            deprecations: Some(crate::project::deprecation::project_deprecations(
+                                worker,
+                            )),
                             resolution: Some(resolution),
                             package,
                             topics,
@@ -491,10 +497,17 @@ fn check_files_in<'a>(
         let status = if diagnostics.is_empty() {
             LintStatus::Clean
         } else {
-            LintStatus::Findings { count: diagnostics.len() }
+            LintStatus::Findings {
+                count: diagnostics.len(),
+            }
         };
         let source = (!diagnostics.is_empty()).then(|| Arc::<str>::from(content));
-        reports.push(LintFileReport { path, status, diagnostics, source });
+        reports.push(LintFileReport {
+            path,
+            status,
+            diagnostics,
+            source,
+        });
         readme_count += 1;
     }
     reports.sort_by(|a, b| a.path.cmp(&b.path));
@@ -762,7 +775,8 @@ fn configured_s7_floor(
     directory: &Path,
     config: &ConfigOptions,
 ) -> Option<crate::config::CompatVersion> {
-    config.resolve(directory)
+    config
+        .resolve(directory)
         .ok()
         .and_then(|(config, _)| config.compat.s7_version())
 }
@@ -876,6 +890,7 @@ pub fn analyze_prepared(
         provider,
         &FileContext {
             project: Some(&file_scope),
+            deprecations: Some(crate::project::deprecation::project_deprecations(db)),
             resolution,
             package: package_facts_for(db, &active_path),
             topics,

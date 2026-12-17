@@ -9,6 +9,7 @@ pub mod binding;
 pub mod builder;
 pub(crate) mod calls;
 pub mod cfg;
+pub(crate) mod deprecation;
 pub mod enclosure;
 mod interpolation;
 mod rng;
@@ -88,6 +89,7 @@ pub(crate) struct UseOnlyRead {
 /// Per-file semantic information derived from the CST.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SemanticModel {
+    pub(crate) deprecations: HashMap<BindingId, deprecation::Marker>,
     scopes: Vec<Scope>,
     bindings: Vec<Binding>,
     /// Identifier *read* sites. Definition sites are recorded as `Binding`s.

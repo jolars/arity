@@ -2558,3 +2558,75 @@ fn local_rename_ignores_an_unsaved_namespace_peer() {
     assert_eq!(response["changes"][&uri].as_array().unwrap().len(), 2);
     h.shutdown();
 }
+
+#[test]
+fn deprecated_function_relint() {
+    let doc = "f <- function() old()\n";
+    let (dir, _, caller) = package_fixture(COMPLETE_DESCRIPTION, doc);
+    let path = dir.path().join("R/old.R");
+    let uri = path_uri(&path);
+    let clean = "old <- function() 1\n";
+    std::fs::write(&path, clean).unwrap();
+    let mut h = Harness::start_push();
+    h.did_open(&caller, doc, 1);
+    let _ = h.recv_publish_for(&caller, 1);
+    h.did_open(&uri, clean, 1);
+    let _ = h.recv_publish_for(&uri, 1);
+    for (version, body, expected) in [
+        (
+            2,
+            "old <- function() .Deprecated()\n",
+            "deprecated-function",
+        ),
+        (3, "old <- function() .Defunct()\n", "defunct-function"),
+        (4, "old <- function(\n", ""),
+        (5, "old <- function() .Defunct()\n", "defunct-function"),
+        (6, clean, ""),
+    ] {
+        h.did_change(&uri, body, version);
+        h.recv_publish_matching(&caller, "updated function status", |findings| {
+            let rules = rules_in(findings);
+            rules
+                .iter()
+                .find(|r| matches!(r.as_str(), "deprecated-function" | "defunct-function"))
+                .map_or("", String::as_str)
+                == expected
+        });
+    }
+    h.shutdown();
+}
+
+#[test]
+fn deprecated_function_source_relint() {
+    let dir = tempfile::tempdir().unwrap();
+    let caller = dir.path().join("caller.R");
+    let middle = dir.path().join("middle.R");
+    let doc = "source('middle.R')\nold()\n";
+    let original = "source('old.R')\n";
+    for (path, text) in [
+        (caller.clone(), doc),
+        (middle.clone(), original),
+        (dir.path().join("old.R"), "old <- function() .Defunct()\n"),
+        (dir.path().join("replacement.R"), "old <- function() 42\n"),
+    ] {
+        std::fs::write(path, text).unwrap();
+    }
+    let caller = path_uri(&caller);
+    let middle = path_uri(&middle);
+    let mut h = Harness::start_push();
+    h.did_open(&caller, doc, 1);
+    let findings = h.recv_publish_for(&caller, 1);
+    assert!(
+        rules_in(&findings).contains(&"defunct-function".into()),
+        "{findings:?}"
+    );
+    h.did_open(&middle, original, 1);
+    let _ = h.recv_publish_for(&middle, 1);
+    h.did_change(&middle, "source('old.R')\nsource('replacement.R')\n", 2);
+    h.recv_publish_matching(
+        &caller,
+        "source replacement clears diagnostic",
+        |findings| !rules_in(findings).contains(&"defunct-function".into()),
+    );
+    h.shutdown();
+}

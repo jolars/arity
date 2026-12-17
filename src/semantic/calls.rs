@@ -34,6 +34,8 @@ pub(crate) fn in_pipe(call: &CallExpr) -> bool {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SignatureEffects {
     dynamic_bindings: bool,
+    pub(super) mutation: bool,
+    pub(super) marker: bool,
     dispatch_calls: Vec<TextRange>,
     generator_mutations: bool,
 }
@@ -48,6 +50,8 @@ impl SignatureEffects {
     pub(crate) fn record(&mut self, name: &str, range: TextRange) {
         let name = super::symbols::unbacktick(name);
         self.dynamic_bindings |= changes_bindings(name);
+        self.mutation |= changes_bindings(name) && !matches!(name, "source" | "sys.source");
+        self.marker |= matches!(name, ".Deprecated" | ".Defunct");
         if matches!(name, "UseMethod" | "NextMethod") {
             self.dispatch_calls.push(range);
         }
@@ -87,20 +91,13 @@ pub(crate) fn has_dynamic_bindings(model: &SemanticModel) -> bool {
 
 /// A unique, unconditional closure literal for this binding. This recovers
 /// syntax through the semantic definition site, without another CST traversal.
-pub(crate) fn stable_closure(
+pub(super) fn unconditional_closure(
     model: &SemanticModel,
     root: &SyntaxNode,
     id: BindingId,
 ) -> Option<FunctionExpr> {
     let binding = model.binding(id);
     if binding.kind != BindingKind::Local || model.variable_cohort(id).len() != 1 {
-        return None;
-    }
-    // A super-assignment from another frame can replace the closure as well.
-    if model.bindings().iter().any(|other| {
-        super::symbols::unbacktick(&other.name) == super::symbols::unbacktick(&binding.name)
-            && other.kind == BindingKind::Implicit
-    }) {
         return None;
     }
     let assignment = root
@@ -130,6 +127,23 @@ pub(crate) fn stable_closure(
             _ => return None,
         }
     }
+    Some(function)
+}
+
+pub(crate) fn stable_closure(
+    model: &SemanticModel,
+    root: &SyntaxNode,
+    id: BindingId,
+) -> Option<FunctionExpr> {
+    let binding = model.binding(id);
+    // A super-assignment from another frame can replace the closure as well.
+    if model.bindings().iter().any(|other| {
+        super::symbols::unbacktick(&other.name) == super::symbols::unbacktick(&binding.name)
+            && other.kind == BindingKind::Implicit
+    }) {
+        return None;
+    }
+    let function = unconditional_closure(model, root, id)?;
     // A dispatching closure does not establish the method's argument behavior.
     if model
         .signature_effects

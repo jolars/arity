@@ -7,6 +7,7 @@
 
 pub mod classes;
 pub mod collate;
+pub mod deprecation;
 pub mod deps;
 pub mod description;
 pub mod exports;

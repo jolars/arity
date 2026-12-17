@@ -73,6 +73,7 @@ pub(crate) fn build_with_s7(
     resolve_reads(&mut model);
     resolve_use_only_reads(&mut model);
     apply_shadow_gate(&mut model, &ident_gates);
+    model.deprecations = super::deprecation::collect(&model, root);
     model
 }
 
@@ -668,6 +669,21 @@ fn walk_replacement_target(ctx: &mut BuildCtx<'_>, target: &SyntaxNode, scope: S
 }
 
 fn handle_call(ctx: &mut BuildCtx<'_>, node: &SyntaxNode, scope: ScopeId) {
+    if let Some(token) = CallExpr::cast(node.clone()).and_then(|call| call.base()?.into_token())
+        && token.kind() == SyntaxKind::STRING
+        && let Some(name) = super::decode_string_literal(token.text())
+    {
+        push_ident(
+            ctx,
+            IdentRef {
+                name: name.into(),
+                range: token.text_range(),
+                scope,
+                data_masked: ctx.mask_depth > 0,
+                deferred: ctx.deferred,
+            },
+        );
+    }
     if ctx.quote_depth == 0
         && let Some(binary) = CallExpr::cast(node.clone())
             .and_then(|call| call.base())

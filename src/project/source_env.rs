@@ -119,10 +119,12 @@ impl Environment {
     }
 }
 
-/// An occurrence number among free reads of the same name. Whitespace and
+/// An occurrence number among reads of the same name. Whitespace and
 /// edits to expression values leave these keys unchanged.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, salsa::SalsaValue)]
 pub struct ReadKey {
+    /// Source replay can override an otherwise lexical file binding.
+    pub local: bool,
     pub name: String,
     pub occurrence: u32,
 }
@@ -155,10 +157,10 @@ pub(crate) fn read_keys(model: &SemanticModel) -> HashMap<TextRange, ReadKey> {
     model
         .idents()
         .iter()
-        .filter(|ident| model.resolve_local(ident).is_none())
         .map(|ident| {
             let occurrence = counts.entry(ident.name.as_str()).or_default();
             let key = ReadKey {
+                local: model.resolve_local(ident).is_some(),
                 name: ident.name.to_string(),
                 occurrence: *occurrence,
             };
@@ -203,6 +205,7 @@ pub(crate) enum Event {
         exported: bool,
         key: Option<BindingKey>,
     },
+    MutateBindings,
     Source {
         edge: SourceEdgeKey,
         destination: Environment,
@@ -371,6 +374,13 @@ impl Collector<'_> {
                     });
                 }
             }
+            if effects
+                && let Some(target) = assign.target_element().and_then(SyntaxElement::into_node)
+                && let Some(name) = CallExpr::cast(target).and_then(|call| call.callee_name())
+                && matches!(unbacktick(&name), "formals" | "body" | "environment")
+            {
+                events.push(Event::MutateBindings);
+            }
             return;
         }
         if let Some(branch) = IfExpr::cast(node.clone()) {
@@ -421,6 +431,15 @@ impl Collector<'_> {
                         });
                     }
                 }
+            }
+            if effects
+                && call.callee_name().is_some_and(|name| {
+                    let name = unbacktick(&name);
+                    !matches!(name, "source" | "sys.source")
+                        && crate::semantic::calls::changes_bindings(name)
+                })
+            {
+                events.push(Event::MutateBindings);
             }
             if effects && source_call(node).is_some() {
                 events.push(Event::Source {
@@ -523,7 +542,7 @@ impl SourceReads {
 
 #[derive(Debug, Clone, PartialEq, Eq, salsa::SalsaValue)]
 pub enum SourceRead {
-    Bound(PathBuf),
+    Bound(PathBuf, Option<BindingKey>),
     Unbound,
     Unknown,
 }

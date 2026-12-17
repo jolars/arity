@@ -313,6 +313,7 @@ pub enum QueryKind {
     ProjectClasses,
     ProjectRoxygenTopics,
     ProjectPromises,
+    ProjectDeprecations,
     ProjectReads,
     VisibleSymbols,
     LoadedNames,

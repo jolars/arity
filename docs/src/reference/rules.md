@@ -102,6 +102,50 @@ error: duplicate-formal
   = help: Rename one of the parameters.
 ```
 
+### `deprecated-function`
+
+Flag direct calls to project functions that start with base R's `.Deprecated()`. These calls warn that the function may be removed. When the marker names a replacement, check its arguments before switching.
+
+This rule is **enabled by default**.
+
+Calling a deprecated function:
+
+```r
+old <- function() .Deprecated("fresh")
+old()
+```
+
+```text
+warning: deprecated-function
+ --> example.R:2:1
+  |
+2 | old()
+  | ^^^ function `old` is deprecated
+  = help: use `fresh` instead
+```
+
+### `defunct-function`
+
+Flag direct calls to project functions that start with base R's `.Defunct()`. These calls raise an error. When the marker names a replacement, check its arguments before switching.
+
+This rule is **enabled by default**.
+
+Calling a defunct function:
+
+```r
+old <- function() .Defunct("fresh")
+old()
+```
+
+```text
+error: defunct-function
+ --> example.R:2:1
+  |
+2 | old()
+  | ^^^ function `old` is defunct
+  = help: use `fresh` instead
+```
+
 ### `duplicated-arguments`
 
 Flag a call that supplies the same argument name more than once (`f(a = 1, a = 2)`). The call-side sibling of `duplicate-formal`; reported as a warning with no autofix, since it isn't always a runtime error.

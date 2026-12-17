@@ -10481,3 +10481,202 @@ fn s3_registration_strings_keep_nonconventional_implementations_live() {
         assert!(diagnostics.is_empty(), "{call}: {diagnostics:?}");
     }
 }
+
+#[test]
+fn deprecated_function_entry() {
+    let src = "old <- function() { # note\n .Deprecated(package='p', new='fresh') }\ngone <- function() base::.Defunct(x)\nold()\ngone()\n";
+    let ds = diagnostics(src);
+    for (id, name, level) in [
+        ("deprecated-function", "old", "Warning"),
+        ("defunct-function", "gone", "Error"),
+    ] {
+        let d = ds.iter().find(|d| d.rule == id).unwrap();
+        assert_eq!(&src[std::ops::Range::<usize>::from(d.range)], name);
+        assert_eq!(format!("{:?}", d.severity), level);
+        assert_eq!(
+            d.message.suggestion.as_deref(),
+            (name == "old").then_some("use `fresh` instead")
+        );
+        assert!(d.fix.is_none());
+    }
+    for body in [
+        "if (x) .Deprecated()",
+        "quote(.Deprecated())",
+        "function() .Deprecated()",
+        "{1; .Deprecated()}",
+    ] {
+        assert!(
+            !diagnostics(&format!("old <- function() {body}\nold()\n"))
+                .iter()
+                .any(|d| d.rule == "deprecated-function")
+        );
+    }
+    for src in [
+        ".Deprecated <- function() 1\nold <- function() .Deprecated()\nold()",
+        "old <- function() .Deprecated()\nf <- function(old) old()\nquote(old())\nx <- old",
+        "old <- function() .Deprecated()\nold <- other\nold()",
+    ] {
+        assert!(
+            !diagnostics(src)
+                .iter()
+                .any(|d| d.rule == "deprecated-function")
+        );
+    }
+}
+
+#[test]
+fn deprecated_function_project() {
+    let dir = tempdir().unwrap();
+    let p = dir.path();
+    std::fs::write(p.join("a.R"), "old <- function() .Deprecated('new')\n").unwrap();
+    std::fs::write(p.join("b.R"), "old()\nsource('a.R')\nold()\n").unwrap();
+    let result = check_paths(&[p.to_owned()]).unwrap();
+    assert_eq!(
+        rules_for(&result, "b.R")
+            .iter()
+            .filter(|id| **id == "deprecated-function")
+            .count(),
+        1
+    );
+    std::fs::write(p.join("DESCRIPTION"), TEST_DESCRIPTION).unwrap();
+    let r = p.join("R");
+    std::fs::create_dir(&r).unwrap();
+    std::fs::write(r.join("a.R"), "old <- function() .Deprecated()\n").unwrap();
+    std::fs::write(r.join("b.R"), "f <- function() old()\n").unwrap();
+    for shadow in [false, true] {
+        if shadow {
+            std::fs::write(r.join("c.R"), ".Deprecated <- function() 1\n").unwrap();
+        }
+        assert_eq!(
+            rules_for(&check_paths(&[r.join("b.R")]).unwrap(), "b.R")
+                .contains(&"deprecated-function"),
+            !shadow
+        );
+    }
+}
+
+#[test]
+fn deprecated_function_source_shadow() {
+    let dir = tempdir().unwrap();
+    let p = dir.path();
+    std::fs::write(p.join("a.R"), "old <- function() 1\n").unwrap();
+    std::fs::write(
+        p.join("b.R"),
+        "old <- function() .Deprecated()\nold()\nsource('a.R')\nold()\n",
+    )
+    .unwrap();
+    let result = check_paths(&[p.to_owned()]).unwrap();
+    assert_eq!(
+        rules_for(&result, "b.R")
+            .iter()
+            .filter(|id| **id == "deprecated-function")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn deprecated_function_namespaces() {
+    let dir = tempdir().unwrap();
+    let p = dir.path();
+    std::fs::write(p.join("DESCRIPTION"), TEST_DESCRIPTION).unwrap();
+    std::fs::write(p.join("NAMESPACE"), "export(old)\n").unwrap();
+    std::fs::create_dir(p.join("R")).unwrap();
+    std::fs::write(
+        p.join("R/a.R"),
+        "old <- function() base::.Deprecated()\nhidden <- function() .Defunct()\n",
+    )
+    .unwrap();
+    std::fs::write(p.join("R/b.R"),"testpkg::old()\ntestpkg::hidden()\ntestpkg:::hidden()\nother::old()\nquote(testpkg::old())\n").unwrap();
+    let result = check_paths(&[p.to_owned()]).unwrap();
+    for rule in ["deprecated-function", "defunct-function"] {
+        assert_eq!(
+            rules_for(&result, "b.R")
+                .iter()
+                .filter(|id| **id == rule)
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
+fn deprecated_function_selection_and_suppression() {
+    let source = "old <- function(x) { .Deprecated('new'); UseMethod('old') }\ngone <- function() .Defunct()\n# arity-lint skip deprecated-function\nold(1)\nold(2)\ngone()\n";
+    for rule in ["deprecated-function", "defunct-function"] {
+        let config: LintConfig = toml::from_str(&format!("select = ['{rule}']")).unwrap();
+        let findings = check_document(Path::new("test.R"), source, &config).unwrap();
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert_eq!(findings[0].rule, rule);
+        let fixes: Vec<_> = findings.into_iter().filter_map(|d| d.fix).collect();
+        for unsafe_fixes in [false, true] {
+            assert_eq!(apply_fixes(source, &fixes, unsafe_fixes).output, source);
+        }
+    }
+}
+
+#[test]
+fn deprecated_function_review_regressions() {
+    let source = "old <- function(...) .Deprecated('fresh', ...)\n\"old\"(new = 'actual')\n";
+    let findings = diagnostics(source);
+    let finding = findings
+        .iter()
+        .find(|d| d.rule == "deprecated-function")
+        .unwrap();
+    assert!(finding.message.suggestion.is_none());
+
+    let source = "library(unindexed_custom_package)\nold <- function() .Defunct()\nold()\n";
+    assert!(
+        !diagnostics(source)
+            .iter()
+            .any(|d| d.rule == "defunct-function")
+    );
+
+    let dir = tempdir().unwrap();
+    let p = dir.path();
+    std::fs::write(p.join("helper.R"), "old()\n").unwrap();
+    std::fs::write(p.join("replace.R"), "assign('old', function() 42)\n").unwrap();
+    for body in [
+        "f <- function() { old <- function() 42; source('helper.R', local = TRUE) }\nf()",
+        "source(path)\nold()",
+        "source('replace.R')\nold()",
+    ] {
+        std::fs::write(
+            p.join("main.R"),
+            format!("old <- function() .Defunct()\n{body}\n"),
+        )
+        .unwrap();
+        let result = check_paths(&[p.to_path_buf()]).unwrap();
+        for file in ["main.R", "helper.R"] {
+            assert!(
+                !rules_for(&result, file).contains(&"defunct-function"),
+                "{body}"
+            );
+        }
+    }
+}
+
+#[test]
+fn deprecated_function_ignores_unsourced_test_helpers() {
+    let dir = tempdir().unwrap();
+    let p = dir.path();
+    std::fs::write(p.join("DESCRIPTION"), TEST_DESCRIPTION).unwrap();
+    std::fs::create_dir(p.join("tests")).unwrap();
+    std::fs::create_dir(p.join("R")).unwrap();
+    std::fs::write(
+        p.join("tests/helper.R"),
+        "identity <- function(x) .Defunct()\n",
+    )
+    .unwrap();
+    std::fs::write(p.join("R/empty.R"), "").unwrap();
+    std::fs::write(
+        p.join("R/caller.R"),
+        format!(
+            "source({:?})\nidentity(42)\n",
+            p.join("R/empty.R").to_str().unwrap()
+        ),
+    )
+    .unwrap();
+    let result = check_paths(&[p.to_path_buf()]).unwrap();
+    assert!(!rules_for(&result, "caller.R").contains(&"defunct-function"));
+}

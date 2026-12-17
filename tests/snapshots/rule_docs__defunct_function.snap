@@ -1,0 +1,25 @@
+---
+source: tests/rule_docs.rs
+expression: render_rule_doc(&rule)
+---
+### `defunct-function`
+
+Flag direct calls to project functions that start with base R's `.Defunct()`. These calls raise an error. When the marker names a replacement, check its arguments before switching.
+
+This rule is **enabled by default**.
+
+Calling a defunct function:
+
+```r
+old <- function() .Defunct("fresh")
+old()
+```
+
+```text
+error: defunct-function
+ --> example.R:2:1
+  |
+2 | old()
+  | ^^^ function `old` is defunct
+  = help: use `fresh` instead
+```
