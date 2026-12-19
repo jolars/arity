@@ -47,7 +47,7 @@ ureq = { version = "3.4.0", default-features = false, features = ["rustls"] }
 [package]
 name = "arity"
 autolib = false
-version = "1.0.0"
+version = "1.1.0"
 edition.workspace = true
 rust-version.workspace = true
 readme = "README.md"
