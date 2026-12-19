@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/jolars/arity/compare/v1.0.0...v1.1.0) (2026-12-19)
+
+### Features
+
+- **lint:** report calls to deprecated and defunct project functions ([`c7c44a8`](https://github.com/jolars/arity/commit/c7c44a8dfb78b0904458d3dcc96e6c618a22a0ec))
+- **lint:** flag README links outside the R package ([`8202439`](https://github.com/jolars/arity/commit/8202439cc797745bdf4ef20f7ddc51a8de05eae5))
+
+### Bug Fixes
+
+- **lsp:** decline ambiguous renames in data masks ([`2d7775f`](https://github.com/jolars/arity/commit/2d7775f03e29edd89d2f05aff66d8c2934929a73))
+- **deps:** update rust crate salsa to 0.29.0 (#235) ([`826dc1d`](https://github.com/jolars/arity/commit/826dc1d5665ff1864a8bd0ab87efdb477d7423a9))
+
 ## [1.0.0](https://github.com/jolars/arity/compare/v0.32.0...v1.0.0) (2026-12-14)
 
 ### Breaking changes
