@@ -115,6 +115,7 @@ carData
 cards
 cardx
 caret
+carrier
 cellranger
 checkmate
 chromote
@@ -440,6 +441,7 @@ restfulr
 reticulate
 rex
 rgl
+rjags
 rjson
 rlang
 rlist
