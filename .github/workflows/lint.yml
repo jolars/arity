@@ -57,7 +57,7 @@ jobs:
       - uses: biomejs/setup-biome@v2
         with:
           # Keep in step with the biome `devenv.nix` pins for the git hook.
-          version: 2.6.11
+          version: 2.6.12
       - run: biome ci
 
   panache:
