@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0](https://github.com/jolars/arity/compare/arity-code-v1.0.0...arity-code-v1.1.0) (2026-12-26)
+
+### Dependencies
+
+- updated arity to v1.1.0
+
 ## [1.0.0](https://github.com/jolars/arity/compare/arity-code-v0.32.0...arity-code-v1.0.0) (2026-12-14)
 
 ### Bug Fixes

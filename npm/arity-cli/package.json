@@ -1,6 +1,6 @@
 {
   "name": "arity-cli",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "commonjs",
   "description": "A language server, formatter, and linter for R",
   "keywords": [
@@ -29,13 +29,13 @@
     "node": ">=20"
   },
   "optionalDependencies": {
-    "@arity-cli/linux-x64-gnu": "1.0.0",
-    "@arity-cli/linux-arm64-gnu": "1.0.0",
-    "@arity-cli/linux-x64-musl": "1.0.0",
-    "@arity-cli/linux-arm64-musl": "1.0.0",
-    "@arity-cli/darwin-x64": "1.0.0",
-    "@arity-cli/darwin-arm64": "1.0.0",
-    "@arity-cli/win32-x64": "1.0.0",
-    "@arity-cli/win32-arm64": "1.0.0"
+    "@arity-cli/linux-x64-gnu": "1.1.0",
+    "@arity-cli/linux-arm64-gnu": "1.1.0",
+    "@arity-cli/linux-x64-musl": "1.1.0",
+    "@arity-cli/linux-arm64-musl": "1.1.0",
+    "@arity-cli/darwin-x64": "1.1.0",
+    "@arity-cli/darwin-arm64": "1.1.0",
+    "@arity-cli/win32-x64": "1.1.0",
+    "@arity-cli/win32-arm64": "1.1.0"
   }
 }

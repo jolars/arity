@@ -61,16 +61,5 @@
         }
       ]
     }
-  },
-  "commit-overrides": {
-    "a5bfaa4dfbd042583deb417734141214c5ca54a9": {
-      "skip": true
-    },
-    "94db6a9efd2204f8c3e7f405ebf6fd148f197cc0": {
-      "skip": true
-    },
-    "11417cbeb4b5eb229e10ec4f9463e67d7deb9440": {
-      "skip": true
-    }
   }
 }
