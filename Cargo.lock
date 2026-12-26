@@ -154,7 +154,7 @@ dependencies = [
 
 [[package]]
 name = "arity"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "air_r_parser",
  "annotate-snippets",
