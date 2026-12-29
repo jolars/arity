@@ -3,11 +3,13 @@ use rowan::{NodeOrToken, SyntaxElement};
 use super::super::context::FormatContext;
 use super::super::core::is_trivia;
 use super::super::core::{
-    FormatError, format_expr_segment, ir_expr_segment, ir_expr_with_optional_comment, ir_line,
+    FormatError, format_expr_segment, ir_expr_element, ir_expr_segment,
+    ir_expr_with_optional_comment, ir_line,
 };
 use super::super::ir::Ir;
 use super::super::trivia::{ir_inline_trailing_comment, split_lines};
 use super::functions::{build_named_arg_ir, ir_arg_side, ir_curly_curly, single_node};
+use crate::ast::{AstNode, BinaryExpr, CallExpr, SubsetExpr};
 use crate::syntax::{RLanguage, SyntaxKind, SyntaxNode};
 
 /// IR builder for unary expressions: operator directly prefixed to the operand.
@@ -90,6 +92,55 @@ pub(crate) fn ir_assignment_expr(
     Ok(ir_operator_leading_comments(op_line, &rhs_comments, rhs))
 }
 
+/// Only a direct argument of `box::use` can be a module path. R parses
+/// `a/b/c[x]` as `(a/b) / (c[x])`. Keep the prefix together and let the
+/// ordinary expression formatter handle the final name and attachment list.
+fn box_module_path(node: &SyntaxNode) -> Option<(String, SyntaxElement<RLanguage>)> {
+    let arg = node.parent().filter(|n| n.kind() == SyntaxKind::ARG)?;
+    let call = CallExpr::cast(arg.parent()?.parent()?)?;
+    let callee = BinaryExpr::cast(call.base()?.into_node()?)?.namespace_access()?;
+    if callee.internal || callee.package != "box" || callee.name != "use" {
+        return None;
+    }
+
+    let (mut prefix, last) = path_parts(node)?;
+    match &last {
+        NodeOrToken::Token(t) if t.kind() == SyntaxKind::IDENT => {}
+        NodeOrToken::Node(n)
+            if SubsetExpr::cast(n.clone())?.base()?.kind() == SyntaxKind::IDENT => {}
+        _ => return None,
+    }
+
+    let mut names = Vec::new();
+    while let NodeOrToken::Node(inner) = prefix {
+        let (left, name) = path_parts(&inner)?;
+        names.push(name.into_token()?);
+        prefix = left;
+    }
+    names.push(prefix.into_token()?);
+    let mut path = String::new();
+    for name in names.into_iter().rev() {
+        if name.kind() != SyntaxKind::IDENT {
+            return None;
+        }
+        path.push_str(name.text());
+        path.push('/');
+    }
+    Some((path, last))
+}
+
+/// A comment between components requires the ordinary binary layout.
+fn path_parts(node: &SyntaxNode) -> Option<(SyntaxElement<RLanguage>, SyntaxElement<RLanguage>)> {
+    if node.kind() != SyntaxKind::BINARY_EXPR {
+        return None;
+    }
+    let mut parts = node.children_with_tokens().filter(|e| !is_trivia(e.kind()));
+    let left = parts.next()?;
+    let op = parts.next()?;
+    let right = parts.next()?;
+    (op.kind() == SyntaxKind::SLASH && parts.next().is_none()).then_some((left, right))
+}
+
 /// IR builder for binary expressions. Mirrors [`format_binary_expr`]:
 /// - `::` / `:::` / `^` / `:` / `$` / `@` are sticky and never wrap;
 /// - `|>` and `%>%` always break after the operator;
@@ -111,6 +162,15 @@ pub(crate) fn ir_binary_expr(
         NodeOrToken::Token(tok) => (tok.kind(), tok.text().to_string()),
         NodeOrToken::Node(_) => unreachable!(),
     };
+
+    if op_kind == SyntaxKind::SLASH
+        && let Some((prefix, last)) = box_module_path(node)
+    {
+        return Ok(Ir::concat([
+            Ir::text(prefix),
+            ir_expr_element(&last, indent, ctx)?,
+        ]));
+    }
 
     // Sticky operators never wrap --- unless a comment trails the operator, in
     // which case we must break after it (a comment runs to end of line, so the

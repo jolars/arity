@@ -133,6 +133,7 @@ fn fixture_names() -> &'static [&'static str] {
         "call_comments_sanity",
         "call_leading_holes_hugging",
         "call_subsetting_hugging",
+        "box_use",
         "tribble_table_basic",
         "tribble_table_numeric_alignment",
         "tribble_table_cells",
