@@ -517,15 +517,15 @@ impl LintWorker {
         }
     }
 
-    /// Add `req` to the pending queue, keeping the highest version per URI (guards
-    /// against an out-of-order lower version clobbering a newer one). Superseding
-    /// a pending request **prepends** its still-unconsumed edits to `req`'s, so
+    /// Keep the latest request at the highest document version per URI. A config
+    /// reload can change lint settings without changing the document version.
+    /// Superseding a pending request **prepends** its unconsumed edits to `req`'s, so
     /// the precise Stage-B edit sequence spanning the last-parsed buffer to `req`
     /// stays intact across coalescing (an incomplete sequence merely fails the
     /// `reparse_edits` guard and falls back to `diff_edit`, never miscomputes).
     fn enqueue(&mut self, mut req: LintRequest) {
         match self.pending.remove(&req.uri) {
-            Some(existing) if existing.version >= req.version => {
+            Some(existing) if existing.version > req.version => {
                 // Out-of-order stale request: keep the newer pending one as-is.
                 self.pending.insert(req.uri.clone(), existing);
             }
@@ -1176,17 +1176,8 @@ pub(crate) fn now_unix_secs() -> u64 {
 mod tests {
     use super::*;
 
-    #[test]
-    fn closing_description_discards_a_queued_unsaved_buffer() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let path = dir.path().join("DESCRIPTION");
-        let disk = "Package: testpkg\n";
-        let dirty = "Package: testpkg\nImports: dplyr\n";
-        std::fs::write(&path, disk).expect("DESCRIPTION");
-        std::fs::create_dir(dir.path().join("R")).expect("R directory");
-        let uri = uri::from_path(&path).expect("file URI");
-        let pool = TaskPool::new("test-close-read", 1);
-        let mut worker = LintWorker {
+    fn test_worker(pool: &TaskPool) -> LintWorker {
+        LintWorker {
             db: IncrementalDatabase::default(),
             config_options: ConfigOptions::default(),
             index_install: None,
@@ -1203,11 +1194,61 @@ mod tests {
             }),
             pending: HashMap::new(),
             read_spawner: pool.spawner(),
-            index_pool: TaskPool::new("test-close-index", 1),
+            index_pool: TaskPool::new("test-index", 1),
             resolved_rules: None,
             deprecations: HashMap::new(),
             position_encoding: PositionEncoding::Utf16,
+        }
+    }
+
+    #[test]
+    fn config_reload_replaces_pending_settings_and_preserves_edits() {
+        let pool = TaskPool::new("test-reload-read", 1);
+        let mut worker = test_worker(&pool);
+        let uri = uri_named("a.R");
+        let buffer = Arc::new(TextBuffer::new("ghost == NA\n"));
+        let request = |version| LintRequest {
+            uri: uri.clone(),
+            path: PathBuf::from("a.R"),
+            buffer: Arc::clone(&buffer),
+            edits: Vec::new(),
+            version,
+            kind: DocumentKind::R,
+            lint_config: LintConfig::default(),
+            index_config: IndexConfig::default(),
         };
+
+        let mut edit = request(2);
+        edit.edits.push(Edit {
+            range: 0..1,
+            insert: "ghost".into(),
+        });
+        worker.enqueue(edit);
+
+        // A config reload requests a fresh lint without editing the document.
+        let mut reload = request(2);
+        reload.lint_config.ignore.push("undefined-symbol".into());
+        worker.enqueue(reload);
+        worker.enqueue(request(1));
+
+        let pending = &worker.pending[&uri];
+        assert_eq!(pending.version, 2);
+        assert_eq!(pending.lint_config.ignore, ["undefined-symbol"]);
+        assert_eq!(pending.edits.len(), 1);
+        assert_eq!(pending.edits[0].apply("x == NA\n"), "ghost == NA\n");
+    }
+
+    #[test]
+    fn closing_description_discards_a_queued_unsaved_buffer() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("DESCRIPTION");
+        let disk = "Package: testpkg\n";
+        let dirty = "Package: testpkg\nImports: dplyr\n";
+        std::fs::write(&path, disk).expect("DESCRIPTION");
+        std::fs::create_dir(dir.path().join("R")).expect("R directory");
+        let uri = uri::from_path(&path).expect("file URI");
+        let pool = TaskPool::new("test-close-read", 1);
+        let mut worker = test_worker(&pool);
         let (file, _) = worker.db.upsert_description(dir.path(), dirty);
         let request = |text: &str, version| {
             LintMsg::Request(Box::new(LintRequest {
