@@ -1,23 +1,19 @@
 {
   "manifest-version": 1,
-  "baseline-sha": "8ba9d7128ecf4cd8474ebd459f4721fb9aeea652",
+  "baseline-sha": "2f4414650c5d1ae897b673c2548a38e1f3c1f298",
   "release-targets": [
     {
       "path": ".",
-      "version": "1.0.0",
-      "tag": "v1.0.0",
+      "version": "1.1.0",
+      "tag": "v1.1.0",
       "dependencies": [
-        "crates/arity-formatter",
-        "crates/arity-parser"
+        "crates/arity-formatter"
       ]
     },
     {
       "path": "crates/arity-formatter",
-      "version": "1.0.0",
-      "tag": "arity-formatter-v1.0.0",
-      "dependencies": [
-        "crates/arity-parser"
-      ]
+      "version": "1.0.1",
+      "tag": "arity-formatter-v1.0.1"
     },
     {
       "path": "crates/arity-parser",
@@ -26,8 +22,8 @@
     },
     {
       "path": "editors/code",
-      "version": "1.0.0",
-      "tag": "arity-code-v1.0.0",
+      "version": "1.1.0",
+      "tag": "arity-code-v1.1.0",
       "dependencies": [
         "."
       ]
@@ -41,30 +37,21 @@
   "pending-release-targets": [
     {
       "path": ".",
-      "version": "1.0.0",
-      "tag": "v1.0.0",
+      "version": "1.1.0",
+      "tag": "v1.1.0",
       "dependencies": [
-        "crates/arity-formatter",
-        "crates/arity-parser"
+        "crates/arity-formatter"
       ]
     },
     {
       "path": "crates/arity-formatter",
-      "version": "1.0.0",
-      "tag": "arity-formatter-v1.0.0",
-      "dependencies": [
-        "crates/arity-parser"
-      ]
-    },
-    {
-      "path": "crates/arity-parser",
-      "version": "1.0.0",
-      "tag": "arity-parser-v1.0.0"
+      "version": "1.0.1",
+      "tag": "arity-formatter-v1.0.1"
     },
     {
       "path": "editors/code",
-      "version": "1.0.0",
-      "tag": "arity-code-v1.0.0",
+      "version": "1.1.0",
+      "tag": "arity-code-v1.1.0",
       "dependencies": [
         "."
       ]
