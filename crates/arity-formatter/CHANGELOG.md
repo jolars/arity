@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.1](https://github.com/jolars/arity/compare/arity-formatter-v1.0.0...arity-formatter-v1.0.1) (2026-12-30)
+
+### Bug Fixes
+
+- **formatter:** keep module paths together in `box::use()` ([`546d5e9`](https://github.com/jolars/arity/commit/546d5e99a46273fa01ab3083a6eccb68c3f51ad7)), fixes [#260](https://github.com/jolars/arity/issues/260)
+
 ## [1.0.0](https://github.com/jolars/arity/compare/arity-formatter-v0.9.1...arity-formatter-v1.0.0) (2026-12-14)
 
 ### Breaking changes

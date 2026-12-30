@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "arity"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "air_r_parser",
  "annotate-snippets",
@@ -206,7 +206,7 @@ dependencies = [
 
 [[package]]
 name = "arity-formatter"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "arity-parser",
  "insta",

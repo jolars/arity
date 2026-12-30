@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0](https://github.com/jolars/arity/compare/arity-code-v1.0.0...arity-code-v1.1.0) (2026-12-30)
+
+### Bug Fixes
+
+- **deps:** update dependency adm-zip to ^0.7.0 (#262) ([`74f30ca`](https://github.com/jolars/arity/commit/74f30caabeb353142233a3997343c2c219a3ba64))
+
+### Dependencies
+
+- updated arity to v1.1.0
+
 ## [1.0.0](https://github.com/jolars/arity/compare/arity-code-v0.32.0...arity-code-v1.0.0) (2026-12-14)
 
 ### Bug Fixes
