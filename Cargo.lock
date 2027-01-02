@@ -49,7 +49,7 @@ dependencies = [
 [[package]]
 name = "air_r_factory"
 version = "0.0.0"
-source = "git+https://github.com/posit-dev/air?rev=7c001ea503a4c8f8bff77247405d36b3bd8bd2bd#7c001ea503a4c8f8bff77247405d36b3bd8bd2bd"
+source = "git+https://github.com/posit-dev/air?rev=46edd99046b5522c5c90dc591bce6db3574b3652#46edd99046b5522c5c90dc591bce6db3574b3652"
 dependencies = [
  "air_r_syntax",
  "biome_rowan",
@@ -58,7 +58,7 @@ dependencies = [
 [[package]]
 name = "air_r_parser"
 version = "0.0.0"
-source = "git+https://github.com/posit-dev/air?rev=7c001ea503a4c8f8bff77247405d36b3bd8bd2bd#7c001ea503a4c8f8bff77247405d36b3bd8bd2bd"
+source = "git+https://github.com/posit-dev/air?rev=46edd99046b5522c5c90dc591bce6db3574b3652#46edd99046b5522c5c90dc591bce6db3574b3652"
 dependencies = [
  "air_r_factory",
  "air_r_syntax",
@@ -70,7 +70,7 @@ dependencies = [
 [[package]]
 name = "air_r_syntax"
 version = "0.0.0"
-source = "git+https://github.com/posit-dev/air?rev=7c001ea503a4c8f8bff77247405d36b3bd8bd2bd#7c001ea503a4c8f8bff77247405d36b3bd8bd2bd"
+source = "git+https://github.com/posit-dev/air?rev=46edd99046b5522c5c90dc591bce6db3574b3652#46edd99046b5522c5c90dc591bce6db3574b3652"
 dependencies = [
  "biome_rowan",
  "serde",
